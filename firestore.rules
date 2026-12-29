@@ -55,6 +55,13 @@ service cloud.firestore {
    match /holds/{id} {
     allow read, create, delete: if has(rid, ['owner','manager','cashier','waiter']);
    }
+   match /vendors/{id} {
+    allow read, create: if has(rid, ['owner','manager']);
+   }
+   match /vtx/{id} {
+    allow read: if has(rid, ['owner','manager']);
+    allow create: if has(rid, ['owner','manager']) && request.resource.data.amt is number && request.resource.data.amt > 0 && request.resource.data.type in ['purchase','payment','return'];
+   }
    match /customers/{id} {
     allow read, write: if has(rid, ['owner','manager','cashier']);
    }

@@ -52,3 +52,10 @@ Rules dobara Publish karein. POS me item jodein > Bill Hold karein > naya bill b
 - Admin POS navigation, forms, cards and dashboard are optimized for narrow mobile screens and desktop.
 - Customer ordering page uses a modern food-delivery inspired layout with mobile two-column product cards, search, category filters, product photos and sticky cart summary.
 - Product photos are resized to a maximum 620px and compressed before saving. For a large production catalog, migrate images to Firebase Storage and keep only download URLs in Firestore.
+
+## Is update me
+- Fix: POS ka syntax error. Fix: bill cancel par loyalty points wapas.
+- Naya: Vendor khata, loyalty settings. Rules dobara Publish karein.
+
+## Testing report
+JavaScript syntax check hua. Firebase ke saath live test nahi hua.

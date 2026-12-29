@@ -77,18 +77,18 @@ if(cfg.apiKey=='PASTE'){app.innerHTML='<div class="box"><h2>Firebase jodein</h2>
 const fb=initializeApp(cfg),auth=getAuth(fb),db=initializeFirestore(fb,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})});
 const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const fail=e=>alert('Save/load nahi hua: '+e.code);
-const ACCESS={owner:['Dashboard','POS','Delivery','Hisab','Kitchen','Menu','Sales','Staff','Settings'],manager:['POS','Delivery','Hisab','Kitchen','Menu','Sales'],cashier:['POS','Delivery','Sales'],waiter:['POS'],kitchen:['Kitchen'],rider:['Delivery']};
-let U,menu=[],kots=[],dels=[],onl=[],holds=[],uid='',dv={n:'',m:'',a:''},rep=null,bills=[],allToday=[],users=[],set={},reqs=[],cust=new URLSearchParams(location.search).get('card')||'',usePts=false,tab,table='Table 1',pay='Cash',disc=0,draft={},stops=[];
+const ACCESS={owner:['Dashboard','Vendor','POS','Delivery','Hisab','Kitchen','Menu','Sales','Staff','Settings'],manager:['Vendor','POS','Delivery','Hisab','Kitchen','Menu','Sales'],cashier:['POS','Delivery','Sales'],waiter:['POS'],kitchen:['Kitchen'],rider:['Delivery']};
+let U,menu=[],kots=[],dels=[],onl=[],holds=[],vendors=[],vtx=[],vsel='',uid='',dv={n:'',m:'',a:''},rep=null,bills=[],allToday=[],users=[],set={},reqs=[],cust=new URLSearchParams(location.search).get('card')||'',usePts=false,tab,table='Table 1',pay='Cash',disc=0,draft={},stops=[];
 const col=n=>collection(db,'restaurants',U.rid,n);
 const today=()=>new Date().toLocaleDateString('en-CA');
 onAuthStateChanged(auth,async user=>{
- stops.forEach(f=>f());stops=[];menu=[];kots=[];dels=[];holds=[];onl=[];rep=null;bills=[];allToday=[];users=[];set={};reqs=[];draft={};U=null;$('nav').innerHTML=$('who').textContent='';
+ stops.forEach(f=>f());stops=[];menu=[];kots=[];dels=[];vendors=[];vtx=[];vsel='';holds=[];onl=[];rep=null;bills=[];allToday=[];users=[];set={};reqs=[];draft={};U=null;$('nav').innerHTML=$('who').textContent='';
  if(!user)return $('app').innerHTML='<div class="box"><h2>Login</h2><div class="row"><input id="em" type="email" placeholder="Email"><input id="pw" type="password" placeholder="Password"><button class="go" data-a="login">Login</button><button data-a="forgot">Password bhool gaye?</button></div></div>';
  try{U=(await getDoc(doc(db,'users',user.uid))).data()}catch(e){fail(e)}
  if(!U?.active||!ACCESS[U.role]){alert('Is account ko access nahi hai');return signOut(auth)}
  tab=ACCESS[U.role][0];$('who').textContent=U.role;
  const watch=(q,set)=>stops.push(onSnapshot(q,s=>{set(s.docs.map(d=>({id:d.id,...d.data()})));draw()},fail));
- uid=user.uid;if(U.role!='rider')watch(col('menu'),x=>menu=x);if(ACCESS[U.role].includes('Delivery'))watch(query(col('deliveries'),where('day','==',today())),x=>dels=x.sort((a,b)=>b.t-a.t));if(['owner','manager','cashier'].includes(U.role))watch(col('online'),x=>onl=x.sort((a,b)=>a.t-b.t));if(!['kitchen','rider'].includes(U.role)){watch(col('requests'),x=>reqs=x);watch(col('holds'),x=>holds=x.sort((a,b)=>a.t-b.t))}stops.push(onSnapshot(doc(col('meta'),'settings'),d=>{set=d.data()||{};if(U.role=='owner'&&d.exists())setDoc(doc(col('meta'),'public'),{name:set.name||'',addr:set.addr||'',upi:set.upi||'',gst:on('gst')?+set.gst||0:0,online:set.online===true,cod:on('cod'),upiPay:on('upiPay'),geo:on('geo')&&!!set.lat,lat:+set.lat||0,lng:+set.lng||0,km:+set.km||3,min:+set.min||0}).catch(fail);document.querySelector?.('header span')?.replaceChildren(set.name||'VIKAA RESTRO POS');draw()},fail));
+ uid=user.uid;if(['owner','manager'].includes(U.role)){watch(col('vendors'),x=>vendors=x);watch(col('vtx'),x=>vtx=x.sort((a,b)=>b.t-a.t))}if(U.role!='rider')watch(col('menu'),x=>menu=x);if(ACCESS[U.role].includes('Delivery'))watch(query(col('deliveries'),where('day','==',today())),x=>dels=x.sort((a,b)=>b.t-a.t));if(['owner','manager','cashier'].includes(U.role))watch(col('online'),x=>onl=x.sort((a,b)=>a.t-b.t));if(!['kitchen','rider'].includes(U.role)){watch(col('requests'),x=>reqs=x);watch(col('holds'),x=>holds=x.sort((a,b)=>a.t-b.t))}stops.push(onSnapshot(doc(col('meta'),'settings'),d=>{set=d.data()||{};if(U.role=='owner'&&d.exists())setDoc(doc(col('meta'),'public'),{name:set.name||'',addr:set.addr||'',upi:set.upi||'',gst:on('gst')?+set.gst||0:0,online:set.online===true,cod:on('cod'),upiPay:on('upiPay'),geo:on('geo')&&!!set.lat,lat:+set.lat||0,lng:+set.lng||0,km:+set.km||3,min:+set.min||0}).catch(fail);document.querySelector?.('header span')?.replaceChildren(set.name||'VIKAA RESTRO POS');draw()},fail));
  if(U.role=='owner')watch(query(collection(db,'users'),where('rid','==',U.rid)),x=>users=x);if(U.role!='rider')watch(query(col('kots'),where('billed','==',false)),x=>kots=x.sort((a,b)=>a.t-b.t));
  if(ACCESS[U.role].includes('Sales'))watch(query(col('bills'),where('day','==',today())),x=>{allToday=x;bills=x});
  draw();
@@ -119,10 +119,10 @@ function draw(){
  if(tab=='Menu')h='<div class="box"><h2>Menu & Product Photos</h2><p>Item ki photo upload karein (photo phone/computer se select karein). Photo automatically compress hokar save hogi.</p><div class="row"><input id="mn" placeholder="Item naam"><input id="mc" placeholder="Category (jaise Snacks)"><input id="mp" type="number" min="1" placeholder="Rate"></div><div class="row"><input id="mi" type="file" accept="image/*"><img id="mip" class="item-preview" hidden alt="Photo preview"></div><button class="go" data-a="item">＋ Product Save / Update</button></div><div class="box"><h3>Products ('+menu.length+')</h3>'+menu.map(m=>`<div class="menu-admin-row">${m.image?`<img src="${m.image}" alt="">`:'<span>📷</span>'}<span><b>${esc(m.name)}</b><br><small>${esc(m.cat||'Menu')} · ₹${m.price}</small></span><button data-a="del" data-v="${m.id}">Delete</button></div>`).join('')+'<small>Same item name se dobara save karne par rate/category/photo update ho sakti hai.</small></div>';
  if(tab=='Sales')h=`<div class="box"><h2>Aaj ki sale ₹${sum(bills.filter(b=>!b.void).map(b=>({p:b.total,q:1})))}</h2>${['Cash','UPI','Card'].map(p=>p+' ₹'+bills.filter(b=>!b.void&&b.pay==p).reduce((s,b)=>s+b.total,0)).join(' | ')}</div>`+bills.map(b=>`<div class="box row"><span>${esc(b.table)} ₹${b.total} (${esc(b.pay)})</span><button data-a="print" data-v="${b.id}">Print</button>${b.void?'<b>CANCELLED</b>':U.role=='owner'?`<button data-a="void" data-v="${b.id}">Cancel bill</button>`:''}</div>`).join('');
  if(tab=='Staff')h='<div class="box row"><input id="se" type="email" placeholder="Staff email"><input id="sp" type="password" placeholder="Password (6+)"><select id="sr"><option>cashier</option><option>waiter</option><option>kitchen</option><option>manager</option><option>rider</option></select><input id="sn" placeholder="Staff / rider naam"><button class="go" data-a="staff">Account banayein</button></div><div class="box">'+users.filter(x=>x.role!='owner').map(x=>`<div class="row"><span>${esc(x.name||x.email||x.id)} (${esc(x.role)})</span><button data-a="toggle" data-v="${x.id}">${x.active?'Band karein':'Chalu karein'}</button></div>`).join('')+'</div>';
- if(tab=='Settings')h=`<div class="box"><h3>Bill details</h3><div class="row">Logo <input id="logo" type="file" accept="image/*">${set.logo?`<img src="${esc(set.logo)}" style="height:48px"><button data-a="nologo">Logo hatayein</button>`:''}</div>${[['name','Restaurant naam'],['addr','Address / mobile'],['gstin','GSTIN'],['gst','GST %'],['count','Tables ki ginti'],['upi','UPI ID'],['paper','Print paper (58 ya 80 mm)'],['foot','Bill ke neeche message']].map(([k,l])=>`<div class="row"><span>${l}</span><input id="s_${k}" value="${esc(set[k]??'')}"></div>`).join('')}<button class="go" data-a="saveset">Save</button> <button data-a="tqr">Table QR print</button></div><div class="box"><h3>Function on / off</h3>${Object.entries(FEAT).map(([k,l])=>`<div class="row"><span>${l}</span><button data-a="feat" data-v="${k}" class="${on(k)?'on':''}">${on(k)?'ON':'OFF'}</button></div>`).join('')}</div>`;
+ if(tab=='Settings')h=`<div class="box"><h3>Bill details</h3><div class="row">Logo <input id="logo" type="file" accept="image/*">${set.logo?`<img src="${esc(set.logo)}" style="height:48px"><button data-a="nologo">Logo hatayein</button>`:''}</div>${[['name','Restaurant naam'],['addr','Address / mobile'],['gstin','GSTIN'],['gst','GST %'],['count','Tables ki ginti'],['upi','UPI ID'],['lper','Loyalty: kitne ₹ par point'],['lpts','Loyalty: utne par kitne point'],['lval','1 point = kitne ₹'],['paper','Print paper (58 ya 80 mm)'],['foot','Bill ke neeche message']].map(([k,l])=>`<div class="row"><span>${l}</span><input id="s_${k}" value="${esc(set[k]??'')}"></div>`).join('')}<button class="go" data-a="saveset">Save</button> <button data-a="tqr">Table QR print</button></div><div class="box"><h3>Function on / off</h3>${Object.entries(FEAT).map(([k,l])=>`<div class="row"><span>${l}</span><button data-a="feat" data-v="${k}" class="${on(k)?'on':''}">${on(k)?'ON':'OFF'}</button></div>`).join('')}</div>`;
  if(tab=='Dashboard')h=adminView();
  if(tab=='Settings')h+='<div class="box row"><input id="op" type="password" placeholder="Purana password"><input id="np" type="password" placeholder="Naya password (8+)"><button data-a="chpw">Password badlein</button></div>';
- if(tab=='Delivery')h=onlineView()+delView();if(tab=='Settings')h+=onlineSet();if(tab=='Hisab')h=hisabView();
+ if(tab=='Vendor')h=vendorView();if(tab=='Delivery')h=onlineView()+delView();if(tab=='Settings')h+=onlineSet();if(tab=='Hisab')h=hisabView();
  $('app').innerHTML=h;
 }
 const saveOnline=x=>setDoc(doc(col('meta'),'settings'),x,{merge:true}).catch(fail);
@@ -143,6 +143,25 @@ async function resumeBill(id){const h=holds.find(x=>x.id==id);if(!h)return;
  if(Object.keys(draft).length||kots.some(k=>!held(k.id)&&k.table==h.table&&k.status!='cancelled'))return alert('Pehle chalu bill banayein ya Hold karein');
  try{await runTransaction(db,async tx=>{const ref=doc(col('holds'),id);if(!(await tx.get(ref)).data())throw {code:'ye bill pehle hi nikal liya gaya'};tx.delete(ref)});
   table=h.table;draft=h.draft||{};disc=h.disc||0;cust=h.cust||'';dv=h.dv||{n:'',m:'',a:''};draw()}catch(e){fail(e)}}
+async function voidBill(id,why){try{await runTransaction(db,async tx=>{const ref=doc(col('bills'),id),b=(await tx.get(ref)).data();if(!b||b.void)throw {code:'bill pehle hi cancel hai'};
+ const cr=b.cust?doc(col('customers'),b.cust):null,have=cr?(await tx.get(cr)).data()?.points||0:0;
+ if(cr)tx.set(cr,{points:Math.max(0,have-(b.earned??Math.floor(b.total/100))+(b.used||0))},{merge:true});tx.update(ref,{void:why})})}catch(e){fail(e)}}
+const vsum=(id,k)=>Math.round(vtx.filter(x=>x.vid==id&&x.type==k).reduce((a,x)=>a+x.amt,0)*100)/100;
+const due=v=>Math.round(((v.opening||0)+vsum(v.id,'purchase')-vsum(v.id,'payment')-vsum(v.id,'return'))*100)/100;
+const TYPE={purchase:'Kharid',payment:'Payment',return:'Wapsi'};
+function vendorView(){const inp=(id,l,t='text')=>`<input id="${id}" type="${t}" placeholder="${l}">`,cur=vendors.find(x=>x.id==vsel);
+ let h=`<div class="box stat">Vendors ka kul baki<h2>₹${Math.round(vendors.reduce((a,x)=>a+due(x),0)*100)/100}</h2></div><div class="box row">${inp('vn','Vendor naam')}${inp('vm','Mobile','tel')}${inp('va','Address')}${inp('vg','GSTIN')}${inp('vo','Purana baki ₹','number')}<button class="go" data-a="vadd">Vendor jodein</button></div>`;
+ h+='<div class="box">'+(vendors.map(x=>`<div class="row"><span><b>${esc(x.name)}</b><br><small>${esc(x.mobile)} ${esc(x.gstin)}<br>Kharid ₹${vsum(x.id,'purchase')}, Diya ₹${vsum(x.id,'payment')}, Baki ₹${due(x)}</small></span><button data-a="vopen" data-v="${x.id}" class="${x.id==vsel?'on':''}">Khata</button></div>`).join('')||'Abhi koi vendor nahi')+'</div>';
+ if(cur)h+=`<div class="box"><h3>${esc(cur.name)} ka khata</h3><p>${esc(cur.addr)}</p><div class="row"><select id="vt">${Object.entries(TYPE).map(([k,l])=>`<option value="${k}">${l}</option>`).join('')}</select>${inp('vamt','Rakam ₹','number')}${inp('vpaid','Kharid par turant diya ₹','number')}<select id="vmode"><option>Cash</option><option>UPI</option><option>Bank</option></select>${inp('vnote','Saman, qty, bill no')}<input id="vday" type="date" value="${today()}"><button class="go" data-a="ventry">Entry save karein</button></div>${vtx.filter(x=>x.vid==cur.id).map(x=>`<div class="row"><span>${esc(x.day)} ${TYPE[x.type]||''} ${x.type=='payment'?'('+esc(x.mode)+')':''}<br><small>${esc(x.note)}</small></span><b>₹${x.amt}</b></div>`).join('')}<button data-a="vcsv">Khata CSV</button></div>`;
+ return h}
+async function addVendor(){const g=i=>$(i).value.trim();if(!g('vn'))return alert('Vendor naam bharein');if(g('vm')&&!/^\d{10}$/.test(g('vm')))return alert('Mobile 10 digit ka ho');
+ const d={name:g('vn').slice(0,60),mobile:g('vm'),addr:g('va').slice(0,200),gstin:g('vg').slice(0,15),opening:+g('vo')||0};document.activeElement?.blur();addDoc(col('vendors'),d).catch(fail);draw()}
+function addEntry(){const type=$('vt').value,amt=+$('vamt').value,paid=type=='purchase'?+$('vpaid').value||0:0;if(!(amt>0)||paid<0||paid>amt)return alert('Sahi rakam bharein');
+ const d={vid:vsel,note:$('vnote').value.trim().slice(0,200),mode:$('vmode').value,day:$('vday').value||today(),t:Date.now()};document.activeElement?.blur();
+ addDoc(col('vtx'),{...d,type,amt}).catch(fail);if(paid)addDoc(col('vtx'),{...d,type:'payment',amt:paid,t:d.t+1}).catch(fail);draw()}
+function vendorCsv(){const q=v=>{v=String(v??'');if(/^[=+\-@]/.test(v))v="'"+v;return'"'+v.replace(/"/g,'""')+'"'},cur=vendors.find(x=>x.id==vsel);
+ const text=[['Vendor',cur.name],['Purana baki',cur.opening],['Date','Type','Rakam','Mode','Note'],...vtx.filter(x=>x.vid==vsel).map(x=>[x.day,TYPE[x.type],x.amt,x.type=='payment'?x.mode:'',x.note]),['Baki',due(cur)]].map(r=>r.map(q).join(',')).join('\n');
+ const l=document.createElement('a');l.href=URL.createObjectURL(new Blob(['\ufeff'+text],{type:'text/csv'}));l.download='vendor-khata.csv';l.click()}
 const DEMO=[['Chai',20],['Coffee',40],['Cold Drink',30],['Samosa (2 pc)',30],['Paneer Tikka',220],['Paneer Butter Masala',190],['Dal Fry',130],['Tandoori Roti',12],['Butter Naan',40],['Jeera Rice',110],['Veg Biryani',160],['Gulab Jamun',50]];
 function adminView(){const sale=bills.filter(b=>!b.void).reduce((a,b)=>a+b.total,0),busy=new Set(kots.filter(k=>k.status!='cancelled').map(k=>k.table)).size;
  return `<div class="grid">${[['Aaj ki sale','₹'+sale],['Aaj ke bill',bills.length],['Chalu table',busy],['QR order pending',reqs.length],['Menu items',menu.length],['Staff',users.filter(x=>x.role!='owner'&&x.active).length]].map(([k,v])=>`<div class="box stat">${k}<h2>${v}</h2></div>`).join('')}</div>
@@ -179,10 +198,14 @@ document.addEventListener('click',e=>{
  if(a=='del'&&confirm('Item hatayein?'))deleteDoc(doc(col('menu'),v)).catch(fail);
  if(a=='toggle'){const x=users.find(y=>y.id==v);updateDoc(doc(db,'users',v),{active:!x.active}).catch(fail)}
  if(a=='feat')setDoc(doc(col('meta'),'settings'),{[v]:!on(v)},{merge:true}).catch(fail);
- if(a=='saveset'){const g=k=>$('s_'+k).value.trim();document.activeElement.blur();setDoc(doc(col('meta'),'settings'),{name:g('name'),addr:g('addr'),gstin:g('gstin'),gst:Math.min(Math.max(+g('gst')||0,0),28),count:Math.min(Math.max(parseInt(g('count'))||12,1),100),upi:g('upi'),paper:g('paper')=='58'?58:80,foot:g('foot').slice(0,100)},{merge:true}).then(()=>alert('Save ho gaya')).catch(fail)}
+ if(a=='saveset'){const g=k=>$('s_'+k).value.trim();document.activeElement.blur();setDoc(doc(col('meta'),'settings'),{name:g('name'),addr:g('addr'),gstin:g('gstin'),gst:Math.min(Math.max(+g('gst')||0,0),28),count:Math.min(Math.max(parseInt(g('count'))||12,1),100),upi:g('upi'),lper:Math.max(+g('lper')||100,1),lpts:Math.max(parseInt(g('lpts'))||1,0),lval:Math.max(+g('lval')||1,.01),paper:g('paper')=='58'?58:80,foot:g('foot').slice(0,100)},{merge:true}).then(()=>alert('Save ho gaya')).catch(fail)}
  if(a=='ok'){accept(v);return}
  if(a=='no'&&confirm('Order reject karein?'))deleteDoc(doc(col('requests'),v)).catch(fail);
  if(a=='tqr'){tableQr();return}
+ if(a=='vadd'){addVendor();return}
+ if(a=='vopen')vsel=v;
+ if(a=='ventry'){addEntry();return}
+ if(a=='vcsv'){vendorCsv();return}
  if(a=='hold'){holdBill();return}
  if(a=='resume'){resumeBill(v);return}
  if(a=='stock')updateDoc(doc(col('menu'),v),{off:!menu.find(m=>m.id==v).off}).catch(fail);
@@ -198,13 +221,13 @@ document.addEventListener('click',e=>{
  if(a=='csv'){csv();return}
  if(a=='nologo')setDoc(doc(col('meta'),'settings'),{logo:''},{merge:true}).catch(fail);
  if(a=='chpw'){changePw($('op').value,$('np').value);return}
- if(a=='void'){const why=prompt('Bill cancel karne ki wajah likhein');if(why?.trim())updateDoc(doc(col('bills'),v),{void:why.trim().slice(0,100)}).catch(fail)}
+ if(a=='void'){const why=prompt('Bill cancel karne ki wajah likhein');if(why?.trim())voidBill(v,why.trim().slice(0,100))}
  if(a=='dstat'){const d=dels.find(x=>x.id==v);updateDoc(doc(col('deliveries'),v),{status:d.status=='pending'?'out':'delivered',...(U.role=='rider'?{rider:uid}:{})}).catch(fail)}
  if(a=='report'){report($('rf').value,$('rt').value);return}
  if(a=='expense'){const note=$('xn').value.trim(),amt=+$('xa').value;if(!note||!(amt>0))return alert('Naam aur rakam bharein');addDoc(col('expenses'),{note,amt,day:today(),t:Date.now()}).then(()=>alert('Kharcha jud gaya')).catch(fail);document.activeElement.blur()}
  if(a=='staff'){addStaff($('se').value.trim(),$('sp').value,$('sr').value);return}
  if(a=='print')print(bills.find(b=>b.id==v));
- if(a=='item'){const n=$('mn').value.trim(),p=+$('mp').value;if(!n||!(p>0))return alert('Naam aur rate bharein');const b=e.target.closest('button');b.disabled=true;try{const image=await imageData($('mi').files?.[0]);await setDoc(doc(col('menu'),encodeURIComponent(n.toLowerCase())),{name:n,price:p,...($('mc').value.trim()?{cat:$('mc').value.trim().slice(0,30)}:{}),...(image?{image}:{})},{merge:true});alert('Product save ho gaya');$('mn').value=$('mc').value=$('mp').value='';$('mi').value='';}catch(err){alert('Photo/product save nahi hua: '+err.message)}finally{b.disabled=false}}
+ if(a=='item'){addItem(e.target.closest('button'));return}
  draw();
 });
 async function imageData(file){
@@ -218,6 +241,7 @@ async function imageData(file){
 }
 document.addEventListener('change',e=>{if(e.target.id==='mi'){const f=e.target.files?.[0],p=$('mip');if(f){p.src=URL.createObjectURL(f);p.hidden=false}else p.hidden=true}});
 document.addEventListener('input',e=>{const i=e.target;if(i.id=='disc')disc=+i.value;if(i.id?.startsWith('dv_'))dv[i.id.slice(3)]=i.value;if(i.id=='cust')cust=i.value;if(i.id=='pts')usePts=i.checked;if(i.id=='pay')pay=i.value});
+async function addItem(btn){const n=$('mn').value.trim(),p=+$('mp').value;if(!n||!(p>0))return alert('Naam aur rate bharein');const b=btn;b.disabled=true;try{const image=await imageData($('mi').files?.[0]);await setDoc(doc(col('menu'),encodeURIComponent(n.toLowerCase())),{name:n,price:p,...($('mc').value.trim()?{cat:$('mc').value.trim().slice(0,30)}:{}),...(image?{image}:{})},{merge:true});alert('Product save ho gaya');$('mn').value=$('mc').value=$('mp').value='';$('mi').value='';}catch(err){alert('Photo/product save nahi hua: '+err.message)}finally{b.disabled=false};document.activeElement?.blur();draw()}
 let billing=false;
 async function makeBill(ks,tbl){
  if(billing)return;billing=true;
@@ -226,8 +250,8 @@ async function makeBill(ks,tbl){
    for(const x of refs){if((await tx.get(x)).data()?.billed!==false)throw {code:'bill pehle hi ban chuka hai'}}
    const id=on('loyalty')?cust.trim().replace(/[^A-Za-z0-9]/g,''):'',cr=id?doc(col('customers'),id):null,have=cr?(await tx.get(cr)).data()?.points||0:0;
    const items=ks.flatMap(k=>k.items),sub=sum(items),d=on('discount')?Math.min(Math.max(disc,0),sub):0,rate=on('gst')?+set.gst||0:0,half=Math.round((sub-d)*rate/2)/100;
-   const net=Math.round(sub-d+half*2),used=usePts?Math.min(have,net):0,left=have-used+Math.floor((net-used)/100);if(cr)tx.set(cr,{points:left});
-   const dk=ks.find(k=>k.del);const b={del:dk?dk.info:null,delId:dk?dk.del:'',cust:id,used,points:left,upi:set.upi||'',no:n,table:tbl,items,sub,disc:d,rate,cgst:half,sgst:half,total:net-used,pay,t:Date.now(),day:today(),name:set.name||'VIKAA RESTRO POS',addr:set.addr||'',gstin:set.gstin||''};
+   const net=Math.round(sub-d+half*2),val=+set.lval||1,used=usePts?Math.min(have,Math.floor(net/val)):0,pays=Math.round((net-used*val)*100)/100,earned=id?Math.floor(pays/(+set.lper||100))*(+set.lpts||1):0,left=have-used+earned;if(cr)tx.set(cr,{points:left});
+   const dk=ks.find(k=>k.del);const b={del:dk?dk.info:null,delId:dk?dk.del:'',cust:id,used,points:left,upi:set.upi||'',no:n,table:tbl,items,sub,disc:d,rate,cgst:half,sgst:half,total:pays,earned,pay,t:Date.now(),day:today(),name:set.name||'VIKAA RESTRO POS',addr:set.addr||'',gstin:set.gstin||''};
    tx.set(doc(col('bills'),ks[0].id),b);refs.forEach(x=>tx.update(x,{billed:true}));tx.set(c,{n});return b});
   if(b.delId)updateDoc(doc(col('deliveries'),b.delId),{total:b.total}).catch(fail);disc=0;cust='';usePts=false;print(b);draw()}
  catch(e){fail(e)}finally{billing=false}

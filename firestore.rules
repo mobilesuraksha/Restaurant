@@ -34,6 +34,21 @@ service cloud.firestore {
     allow create: if request.resource.data.keys().hasOnly(['table','items','t']) && request.resource.data.table.matches('Table [0-9]{1,3}') && request.resource.data.items is list && request.resource.data.items.size() <= 20;
     allow read, delete: if has(rid, ['owner','manager','cashier','waiter']);
    }
+   match /meta/public {
+    allow read: if true;
+    allow write: if has(rid, ['owner']);
+   }
+   match /online/{id} {
+    allow create: if get(/databases/$(db)/documents/restaurants/$(rid)/meta/public).data.online == true
+      && request.resource.data.keys().hasOnly(['n','m','a','items','pay','utr','lat','lng','t'])
+      && request.resource.data.n is string && request.resource.data.n.size() <= 60
+      && request.resource.data.m.matches('[0-9]{10}')
+      && request.resource.data.a is string && request.resource.data.a.size() <= 300
+      && request.resource.data.items is list && request.resource.data.items.size() <= 30
+      && request.resource.data.pay in ['COD','UPI']
+      && request.resource.data.utr is string && request.resource.data.utr.size() <= 12;
+    allow read, delete: if has(rid, ['owner','manager','cashier']);
+   }
    match /customers/{id} {
     allow read, write: if has(rid, ['owner','manager','cashier']);
    }

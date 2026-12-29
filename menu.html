@@ -6,7 +6,7 @@ import {getFirestore,collection,getDocs,addDoc} from 'https://www.gstatic.com/fi
 const $=i=>document.getElementById(i);
 try{
  const {c,r,t}=JSON.parse(atob(location.hash.slice(1))),db=getFirestore(initializeApp(c));
- const menu=(await getDocs(collection(db,'restaurants',r,'menu'))).docs.map(d=>({id:d.id,...d.data(),q:0}));
+ const menu=(await getDocs(collection(db,'restaurants',r,'menu'))).docs.map(d=>({id:d.id,...d.data(),q:0})).filter(x=>!x.off);
  $('h').textContent=t+' - Menu';
  menu.forEach(x=>{const d=document.createElement('div');d.className='r';d.innerHTML='<span></span><button>−</button><b>0</b><button>+</button>';
   d.children[0].textContent=x.name+' ₹'+x.price;const set=n=>{x.q=Math.min(Math.max(x.q+n,0),20);d.children[2].textContent=x.q};d.children[1].onclick=()=>set(-1);d.children[3].onclick=()=>set(1);$('m').append(d)});

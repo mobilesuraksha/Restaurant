@@ -23,3 +23,12 @@ Login > Admin: demo items, menu edit. Settings: logo, naam, address, GSTIN, GST 
 
 ## Abhi shamil nahi
 Inventory, purchase, accounts, payroll, attendance, AI reports, multi-outlet, Super Admin, installable PWA, offline billing.
+
+## Online order (naya)
+1. `firestore.rules` dobara Publish karein (zaroori).
+2. `index.html`, `menu.html`, `order.html` ek hi HTTPS folder me upload karein.
+3. Owner > Settings > Online order: dukaan me khade hokar location set karein, km chunein, ON karein.
+4. "Order link" copy karke grahak ko WhatsApp karein.
+5. Order Delivery tab me aayega. Confirm karein, phir POS se bill banayein.
+
+UPI payment apne aap verify nahi hota: UTR bank app me check karein. Location phone se aati hai, isliye address bhi call karke confirm karein.

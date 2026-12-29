@@ -1,0 +1,67 @@
+<!DOCTYPE html><html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Online Order</title>
+<style>
+:root{color-scheme:light;--bg:#f4f7f5;--card:#fff;--ink:#10231c;--line:#d5e0da;--g:#0b6b4f;--y:#ffc43d}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0d1613;--card:#16231e;--ink:#e7f1ec;--line:#2b3f37}}
+*{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif;background:var(--bg);color:var(--ink)}[hidden]{display:none!important}
+header{background:var(--g);color:#fff;padding:20px 16px;border-bottom:5px solid var(--y)}header h1{margin:0;font-size:24px}header p{margin:6px 0 0}
+main{max-width:1050px;margin:auto;padding:12px 12px 80px;display:grid;gap:14px}@media(min-width:800px){main{grid-template-columns:1.4fr 1fr;align-items:start}}
+.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.it{display:flex;gap:10px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}.it span{flex:1}
+button,input,textarea{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:11px}
+input,textarea{width:100%;margin-bottom:8px}button{cursor:pointer;min-width:44px}.go{background:var(--g);color:#fff;width:100%;font-weight:700}button:disabled{opacity:.5}
+#qr{background:#fff;padding:12px;width:204px;margin:8px auto}
+#bar{position:fixed;bottom:0;left:0;right:0;background:var(--y);color:#10231c;padding:14px;text-align:center;font-weight:700}@media(min-width:800px){#bar{display:none}}
+</style></head><body><header><h1 id="h">Load ho raha hai...</h1><p id="sub"></p></header>
+<main id="main" hidden><section class="box" id="menu"></section>
+<section class="box" id="co"><h2>Aapka order</h2><h3 id="tot"></h3>
+<input id="n" placeholder="Naam" maxlength="60" autocomplete="name"><input id="m" placeholder="10 digit mobile" inputmode="numeric" maxlength="10" autocomplete="tel"><textarea id="a" rows="3" maxlength="300" placeholder="Ghar ka poora address aur landmark"></textarea>
+<p id="loc"></p><button id="lb">Location dobara lein</button>
+<p><label id="lc"><input type="radio" name="p" value="COD" style="width:auto"> Cash on delivery</label> <label id="lu"><input type="radio" name="p" value="UPI" style="width:auto"> UPI se abhi</label></p>
+<div id="up" hidden><div id="qr"></div><p><a id="ul">UPI app se pay karein</a></p><input id="utr" placeholder="Payment ke baad 12 digit UTR" inputmode="numeric" maxlength="12"></div>
+<button class="go" id="go">Order bhejein</button></section></main>
+<div id="bar" hidden></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script type="module">
+import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+import {getFirestore,collection,doc,getDoc,getDocs,addDoc} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+const $=i=>document.getElementById(i);
+let S,menu,db,r,pos=null,total=0;
+const pay=()=>document.querySelector('[name=p]:checked')?.value;
+const km=()=>{const R=Math.PI/180,x=Math.sin((pos.lat-S.lat)*R/2)**2+Math.cos(S.lat*R)*Math.cos(pos.lat*R)*Math.sin((pos.lng-S.lng)*R/2)**2;return 12742*Math.asin(Math.sqrt(x))};
+function locate(){$('loc').textContent='Location le rahe hain...';
+ if(!navigator.geolocation)return $('loc').textContent='Is phone me location nahi mil sakti';
+ navigator.geolocation.getCurrentPosition(p=>{pos={lat:p.coords.latitude,lng:p.coords.longitude};
+  $('loc').textContent=S.geo?`Aap ${km().toFixed(1)} km door hain. ${km()<=S.km?'Delivery available hai.':'Delivery sirf '+S.km+' km tak hai.'}`:'Location mil gayi'},
+  ()=>$('loc').textContent='Location nahi mili. Phone me location ON karke permission dein.',{enableHighAccuracy:true,timeout:15000})}
+function update(){
+ const sub=menu.reduce((s,x)=>s+x.price*x.q,0),half=Math.round(sub*(S.gst||0)/2)/100;total=Math.round(sub+half*2);
+ $('tot').textContent=$('bar').textContent=`Total ₹${total}${S.gst?' (GST samet)':''}`;
+ $('up').hidden=pay()!='UPI';$('qr').textContent='';
+ if(pay()=='UPI'&&total){const u=`upi://pay?pa=${encodeURIComponent(S.upi)}&pn=${encodeURIComponent(S.name||'Shop')}&am=${total}&cu=INR`;$('ul').href=u;new QRCode($('qr'),{text:u,width:180,height:180})}}
+async function send(){
+ const items=menu.filter(x=>x.q).map(x=>({id:x.id,q:x.q})),n=$('n').value.trim(),m=$('m').value.trim(),a=$('a').value.trim(),utr=pay()=='UPI'?$('utr').value.trim():'';
+ if(!items.length)return alert('Pehle item chunein');
+ if(total<(S.min||0))return alert('Kam se kam order ₹'+S.min);
+ if(!n||!/^\d{10}$/.test(m)||!a)return alert('Naam, 10 digit mobile aur address bharein');
+ if(S.geo&&(!pos||km()>S.km))return alert('Delivery area ke andar location zaroori hai');
+ if(!pay())return alert('Payment ka tareeka chunein');
+ if(pay()=='UPI'&&!/^\d{12}$/.test(utr))return alert('12 digit UTR bharein');
+ $('go').disabled=true;
+ try{await addDoc(collection(db,'restaurants',r,'online'),{n,m,a,items,pay:pay(),utr,lat:pos?.lat||0,lng:pos?.lng||0,t:Date.now()});
+  $('main').hidden=$('bar').hidden=true;$('h').textContent='Order bhej diya';$('sub').textContent=`₹${total}. Confirm karne ke liye dukaan se call aa sakta hai.`}
+ catch(e){$('go').disabled=false;alert('Order nahi gaya. Internet check karein ya dukaan par call karein.')}}
+try{
+ const h=JSON.parse(atob(location.hash.slice(1)));r=h.r;db=getFirestore(initializeApp(h.c));
+ S=(await getDoc(doc(db,'restaurants',r,'meta','public'))).data();
+ $('h').textContent=S.name||'Online Order';
+ if(!S.online){$('sub').textContent='Abhi online order band hai.'}else{
+  $('sub').textContent='Sirf home delivery'+(S.geo?`, ${S.km} km tak`:'');
+  menu=(await getDocs(collection(db,'restaurants',r,'menu'))).docs.map(d=>({id:d.id,...d.data(),q:0})).filter(x=>!x.off);
+  menu.forEach(x=>{const d=document.createElement('div');d.className='it';d.innerHTML='<span></span><button aria-label="Kam karein">−</button><b>0</b><button aria-label="Jodein">+</button>';
+   const c=d.children;c[0].textContent=`${x.name}  ₹${x.price}`;const set=v=>{x.q=Math.min(Math.max(x.q+v,0),20);c[2].textContent=x.q;update()};c[1].onclick=()=>set(-1);c[3].onclick=()=>set(1);$('menu').append(d)});
+  const cod=S.cod!==false,upi=S.upiPay!==false&&!!S.upi;$('lc').hidden=!cod;$('lu').hidden=!upi;
+  const first=document.querySelector(`[value=${cod?'COD':'UPI'}]`);if(cod||upi)first.checked=true;
+  document.querySelectorAll('[name=p]').forEach(i=>i.onchange=update);
+  $('main').hidden=$('bar').hidden=false;$('go').onclick=send;$('lb').onclick=locate;$('bar').onclick=()=>$('co').scrollIntoView();update();locate()}
+}catch(e){$('h').textContent='Page nahi khula';$('sub').textContent='Dukaan se naya order link lein.'}
+</script></body></html>

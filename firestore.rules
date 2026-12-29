@@ -7,10 +7,10 @@ service cloud.firestore {
   match /users/{uid} {
    allow read: if request.auth != null && (request.auth.uid == uid || has(resource.data.rid, ['owner']));
    allow update: if has(resource.data.rid, ['owner']) && resource.data.role != 'owner' && only(['active']);
-   allow create: if has(request.resource.data.rid, ['owner']) && request.resource.data.role in ['manager','cashier','waiter','kitchen'];
+   allow create: if has(request.resource.data.rid, ['owner']) && request.resource.data.role in ['manager','cashier','waiter','kitchen','rider'];
   }
   match /restaurants/{rid} {
-   allow read: if has(rid, ['owner','manager','cashier','waiter','kitchen']);
+   allow read: if has(rid, ['owner','manager','cashier','waiter','kitchen','rider']);
    match /menu/{id} {
     allow read: if true;
     allow write: if has(rid, ['owner','manager']);
@@ -22,7 +22,7 @@ service cloud.firestore {
       || (has(rid, ['owner','manager','cashier']) && resource.data.billed == false && only(['billed']));
    }
    match /meta/settings {
-    allow read: if has(rid, ['owner','manager','cashier','waiter','kitchen']);
+    allow read: if has(rid, ['owner','manager','cashier','waiter','kitchen','rider']);
     allow write: if has(rid, ['owner']);
    }
    match /meta/counter {
@@ -36,6 +36,15 @@ service cloud.firestore {
    }
    match /customers/{id} {
     allow read, write: if has(rid, ['owner','manager','cashier']);
+   }
+   match /expenses/{id} {
+    allow read, create: if has(rid, ['owner','manager']);
+   }
+   match /deliveries/{id} {
+    allow read: if has(rid, ['owner','manager','cashier','waiter','rider']);
+    allow create: if has(rid, ['owner','manager','cashier','waiter']);
+    allow update: if has(rid, ['owner','manager','cashier'])
+      || (has(rid, ['rider']) && only(['rider','status']) && resource.data.rider in ['', request.auth.uid]);
    }
    match /bills/{id} {
     allow read: if has(rid, ['owner','manager','cashier']);

@@ -10,6 +10,13 @@ button.on,button.go{background:var(--acc);border-color:var(--acc);color:#fff}
 main{padding:8px;max-width:1100px;margin:auto}.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px}
 .grid{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}.row span{flex:1}#print{display:none}
 @media print{header,nav,main{display:none}#print{display:block;width:72mm;font:12px monospace;color:#000}body{background:#fff}}
+header{background:linear-gradient(110deg,#14213d,#7c2d92 60%,#e8590c);font-size:19px;padding:16px;box-shadow:0 3px 14px #0004}
+nav{position:sticky;top:0;background:var(--bg);flex-wrap:nowrap;overflow-x:auto;padding:8px;margin:0;z-index:2}nav button{white-space:nowrap;border-radius:22px;font-weight:600}
+button{cursor:pointer;font-weight:600}button:active{transform:scale(.96)}
+button.on,button.go{background:linear-gradient(110deg,#e8590c,#d6336c);border:0;box-shadow:0 4px 12px #e8590c55}
+.box{border-radius:18px;box-shadow:0 8px 22px #0000001a}input,select{flex:1 1 140px}
+.grid button{min-height:84px;border-top:5px solid var(--acc);border-radius:16px}
+.stat{color:#fff;border:0;background:linear-gradient(135deg,#1d4ed8,#7c2d92)}.stat:nth-child(2n){background:linear-gradient(135deg,#e8590c,#d6336c)}.stat:nth-child(3n){background:linear-gradient(135deg,#0f766e,#15803d)}.stat h2{margin:6px 0 0;font-size:26px}
 </style></head><body><header><span>VIKAA RESTRO POS</span><span id="who"></span></header><nav id="nav"></nav><main id="app">Loading...</main><div id="print"></div>
 <script>setTimeout(()=>{const a=document.getElementById('app');if(a.textContent.trim()=='Loading...')a.textContent='App start nahi hua. Internet check karein aur ise hosting ke https:// link se kholein, phone ki file se nahi.'},8000)</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
@@ -27,19 +34,19 @@ if(cfg.apiKey=='PASTE'){app.innerHTML='<div class="box"><h2>Firebase jodein</h2>
 const fb=initializeApp(cfg),auth=getAuth(fb),db=initializeFirestore(fb,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})});
 const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const fail=e=>alert('Save/load nahi hua: '+e.code);
-const ACCESS={owner:['Admin','POS','Kitchen','Menu','Sales','Staff','Settings'],manager:['POS','Kitchen','Menu','Sales'],cashier:['POS','Sales'],waiter:['POS'],kitchen:['Kitchen']};
-let U,menu=[],kots=[],bills=[],allToday=[],users=[],set={},reqs=[],cust=new URLSearchParams(location.search).get('card')||'',usePts=false,tab,table='Table 1',pay='Cash',disc=0,draft={},stops=[];
+const ACCESS={owner:['Dashboard','POS','Delivery','Hisab','Kitchen','Menu','Sales','Staff','Settings'],manager:['POS','Delivery','Hisab','Kitchen','Menu','Sales'],cashier:['POS','Delivery','Sales'],waiter:['POS'],kitchen:['Kitchen'],rider:['Delivery']};
+let U,menu=[],kots=[],dels=[],uid='',dv={n:'',m:'',a:''},rep=null,bills=[],allToday=[],users=[],set={},reqs=[],cust=new URLSearchParams(location.search).get('card')||'',usePts=false,tab,table='Table 1',pay='Cash',disc=0,draft={},stops=[];
 const col=n=>collection(db,'restaurants',U.rid,n);
 const today=()=>new Date().toLocaleDateString('en-CA');
 onAuthStateChanged(auth,async user=>{
- stops.forEach(f=>f());stops=[];menu=[];kots=[];bills=[];allToday=[];users=[];set={};reqs=[];draft={};U=null;$('nav').innerHTML=$('who').textContent='';
+ stops.forEach(f=>f());stops=[];menu=[];kots=[];dels=[];rep=null;bills=[];allToday=[];users=[];set={};reqs=[];draft={};U=null;$('nav').innerHTML=$('who').textContent='';
  if(!user)return $('app').innerHTML='<div class="box"><h2>Login</h2><div class="row"><input id="em" type="email" placeholder="Email"><input id="pw" type="password" placeholder="Password"><button class="go" data-a="login">Login</button><button data-a="forgot">Password bhool gaye?</button></div></div>';
  try{U=(await getDoc(doc(db,'users',user.uid))).data()}catch(e){fail(e)}
  if(!U?.active||!ACCESS[U.role]){alert('Is account ko access nahi hai');return signOut(auth)}
  tab=ACCESS[U.role][0];$('who').textContent=U.role;
  const watch=(q,set)=>stops.push(onSnapshot(q,s=>{set(s.docs.map(d=>({id:d.id,...d.data()})));draw()},fail));
- watch(col('menu'),x=>menu=x);if(U.role!='kitchen')watch(col('requests'),x=>reqs=x);stops.push(onSnapshot(doc(col('meta'),'settings'),d=>{set=d.data()||{};document.querySelector?.('header span')?.replaceChildren(set.name||'VIKAA RESTRO POS');draw()},fail));
- if(U.role=='owner')watch(query(collection(db,'users'),where('rid','==',U.rid)),x=>users=x);watch(query(col('kots'),where('billed','==',false)),x=>kots=x.sort((a,b)=>a.t-b.t));
+ uid=user.uid;if(U.role!='rider')watch(col('menu'),x=>menu=x);if(ACCESS[U.role].includes('Delivery'))watch(query(col('deliveries'),where('day','==',today())),x=>dels=x.sort((a,b)=>b.t-a.t));if(!['kitchen','rider'].includes(U.role))watch(col('requests'),x=>reqs=x);stops.push(onSnapshot(doc(col('meta'),'settings'),d=>{set=d.data()||{};document.querySelector?.('header span')?.replaceChildren(set.name||'VIKAA RESTRO POS');draw()},fail));
+ if(U.role=='owner')watch(query(collection(db,'users'),where('rid','==',U.rid)),x=>users=x);if(U.role!='rider')watch(query(col('kots'),where('billed','==',false)),x=>kots=x.sort((a,b)=>a.t-b.t));
  if(ACCESS[U.role].includes('Sales'))watch(query(col('bills'),where('day','==',today())),x=>{allToday=x;bills=x});
  draw();
 });
@@ -52,35 +59,38 @@ const tabsFor=()=>ACCESS[U.role].filter(t=>t!='Kitchen'||on('kitchen'));
 function draw(){
  if(!U)return;
  if(!tabsFor().includes(tab))tab=tabsFor()[0]||'POS';
- if(!on('tables'))table='Parcel';if(!on('card')&&pay=='Card')pay='Cash';
+ if(!on('tables')&&!table.startsWith('Del'))table='Parcel';if(!on('card')&&pay=='Card')pay='Cash';
  if(document.activeElement?.matches('#app input,#app select'))return;
  $('nav').innerHTML=tabsFor().map(t=>`<button data-a="tab" data-v="${t}" class="${t==tab?'on':''}">${t}</button>`).join('')+'<button data-a="out">Logout</button>';
  let h='';
  if(tab=='POS'){
-  h='<div class="row">'+['Parcel',...(on('tables')?Array.from({length:set.count||12},(_,i)=>'Table '+(i+1)):[])].map(t=>`<button data-a="table" data-v="${t}" class="${t==table?'on':''}">${t}${kots.some(k=>k.table==t&&k.status!='cancelled')?' ●':''}</button>`).join('')+'</div><div class="box grid">'+(menu.map(m=>`<button data-a="add" data-v="${m.id}">${esc(m.name)}<br><b>₹${m.price}</b></button>`).join('')||'Menu tab mein item jodein')+'</div>';
+  h='<div class="row">'+['Parcel',...(on('tables')?Array.from({length:set.count||12},(_,i)=>'Table '+(i+1)):[]),'Delivery',...new Set(kots.filter(k=>k.del).map(k=>k.table))].map(t=>`<button data-a="table" data-v="${t}" class="${t==table?'on':''}">${t}${kots.some(k=>k.table==t&&k.status!='cancelled')?' ●':''}</button>`).join('')+'</div><div class="box grid">'+(menu.map(m=>`<button data-a="add" data-v="${m.id}">${esc(m.name)}<br><b>₹${m.price}</b></button>`).join('')||'Menu tab mein item jodein')+'</div>';
   const d=Object.values(draft),o=open().flatMap(k=>k.items);
   if(on('qr'))h=reqs.map(q=>`<div class="box"><b>QR order: ${esc(q.table)}</b><p>${qItems(q).map(i=>`${esc(i.n)} × ${i.q}`).join('<br>')}</p><button class="go" data-a="ok" data-v="${q.id}">Confirm</button> <button data-a="no" data-v="${q.id}">Reject</button></div>`).join('')+h;
+  if(table=='Delivery')h+=`<div class="box"><h3>Home delivery</h3><div class="row">${[['n','Customer naam'],['m','Mobile'],['a','Poora address']].map(([k,l])=>`<input id="dv_${k}" placeholder="${l}" value="${esc(dv[k])}">`).join('')}</div></div>`;
   h+=`<div class="box"><h3>${table}: naya order</h3>${d.map(i=>`<div class="row"><span>${esc(i.n)} × ${i.q}</span><button data-a="less" data-v="${i.id}">−</button></div>`).join('')}<button class="go" data-a="kot">KOT bhejein</button></div><div class="box"><h3>Kitchen ko bheja hua</h3>${list(o)}<h2>Total ₹${sum(o)}</h2>${U.role!='waiter'?`${on('loyalty')?`<div class="row"><input id="cust" placeholder="Mobile / card ID" value="${esc(cust)}"><label><input id="pts" type="checkbox" ${usePts?'checked':''}> Points use karein</label></div>`:''}<div class="row">${on('discount')?`Discount ₹<input id="disc" type="number" value="${disc||''}">`:''}</div><div class="row"><select id="pay">${['Cash','UPI',...(on('card')?['Card']:[])].map(p=>`<option ${p==pay?'selected':''}>${p}</option>`).join('')}</select><button class="go" data-a="bill">Bill banayein</button></div>`:''}</div>`;
  }
  if(tab=='Kitchen')h='<div class="grid">'+(kots.filter(k=>['new','preparing','ready'].includes(k.status)).map(k=>`<div class="box"><b>${esc(k.table)}</b> (${esc(k.status)})<br><small>${Math.max(0,Math.round((Date.now()-k.t)/6e4))} min</small><p>${list(k.items)}</p>${U.role=='waiter'?'':`<button class="go" data-a="next" data-v="${k.id}">${k.status=='new'?'Banana shuru':k.status=='preparing'?'Ready':'Served'}</button> ${U.role!='kitchen'?`<button data-a="cancel" data-v="${k.id}">Cancel</button>`:''}`}</div>`).join('')||'Koi pending KOT nahi')+'</div>';
  if(tab=='Menu')h='<div class="box row"><input id="mn" placeholder="Item naam"><input id="mp" type="number" placeholder="Rate"><button class="go" data-a="item">Save</button></div><div class="box">'+menu.map(m=>`<div class="row"><span>${esc(m.name)}</span>₹${m.price}<button data-a="del" data-v="${m.id}">Hatayein</button></div>`).join('')+'<small>Rate badalne ke liye usi naam se dobara save karein.</small></div>';
  if(tab=='Sales')h=`<div class="box"><h2>Aaj ki sale ₹${sum(bills.filter(b=>!b.void).map(b=>({p:b.total,q:1})))}</h2>${['Cash','UPI','Card'].map(p=>p+' ₹'+bills.filter(b=>!b.void&&b.pay==p).reduce((s,b)=>s+b.total,0)).join(' | ')}</div>`+bills.map(b=>`<div class="box row"><span>${esc(b.table)} ₹${b.total} (${esc(b.pay)})</span><button data-a="print" data-v="${b.id}">Print</button>${b.void?'<b>CANCELLED</b>':U.role=='owner'?`<button data-a="void" data-v="${b.id}">Cancel bill</button>`:''}</div>`).join('');
- if(tab=='Staff')h='<div class="box row"><input id="se" type="email" placeholder="Staff email"><input id="sp" type="password" placeholder="Password (6+)"><select id="sr"><option>cashier</option><option>waiter</option><option>kitchen</option><option>manager</option></select><button class="go" data-a="staff">Account banayein</button></div><div class="box">'+users.filter(x=>x.role!='owner').map(x=>`<div class="row"><span>${esc(x.email||x.id)} (${esc(x.role)})</span><button data-a="toggle" data-v="${x.id}">${x.active?'Band karein':'Chalu karein'}</button></div>`).join('')+'</div>';
- if(tab=='Settings')h=`<div class="box"><h3>Bill details</h3><div class="row">Logo <input id="logo" type="file" accept="image/*">${set.logo?`<img src="${esc(set.logo)}" style="height:48px"><button data-a="nologo">Logo hatayein</button>`:''}</div>${[['name','Restaurant naam'],['addr','Address / mobile'],['gstin','GSTIN'],['gst','GST %'],['count','Tables ki ginti'],['upi','UPI ID']].map(([k,l])=>`<div class="row"><span>${l}</span><input id="s_${k}" value="${esc(set[k]??'')}"></div>`).join('')}<button class="go" data-a="saveset">Save</button> <button data-a="tqr">Table QR print</button></div><div class="box"><h3>Function on / off</h3>${Object.entries(FEAT).map(([k,l])=>`<div class="row"><span>${l}</span><button data-a="feat" data-v="${k}" class="${on(k)?'on':''}">${on(k)?'ON':'OFF'}</button></div>`).join('')}</div>`;
- if(tab=='Admin')h=adminView();
+ if(tab=='Staff')h='<div class="box row"><input id="se" type="email" placeholder="Staff email"><input id="sp" type="password" placeholder="Password (6+)"><select id="sr"><option>cashier</option><option>waiter</option><option>kitchen</option><option>manager</option><option>rider</option></select><input id="sn" placeholder="Staff / rider naam"><button class="go" data-a="staff">Account banayein</button></div><div class="box">'+users.filter(x=>x.role!='owner').map(x=>`<div class="row"><span>${esc(x.name||x.email||x.id)} (${esc(x.role)})</span><button data-a="toggle" data-v="${x.id}">${x.active?'Band karein':'Chalu karein'}</button></div>`).join('')+'</div>';
+ if(tab=='Settings')h=`<div class="box"><h3>Bill details</h3><div class="row">Logo <input id="logo" type="file" accept="image/*">${set.logo?`<img src="${esc(set.logo)}" style="height:48px"><button data-a="nologo">Logo hatayein</button>`:''}</div>${[['name','Restaurant naam'],['addr','Address / mobile'],['gstin','GSTIN'],['gst','GST %'],['count','Tables ki ginti'],['upi','UPI ID'],['paper','Print paper (58 ya 80 mm)'],['foot','Bill ke neeche message']].map(([k,l])=>`<div class="row"><span>${l}</span><input id="s_${k}" value="${esc(set[k]??'')}"></div>`).join('')}<button class="go" data-a="saveset">Save</button> <button data-a="tqr">Table QR print</button></div><div class="box"><h3>Function on / off</h3>${Object.entries(FEAT).map(([k,l])=>`<div class="row"><span>${l}</span><button data-a="feat" data-v="${k}" class="${on(k)?'on':''}">${on(k)?'ON':'OFF'}</button></div>`).join('')}</div>`;
+ if(tab=='Dashboard')h=adminView();
  if(tab=='Settings')h+='<div class="box row"><input id="op" type="password" placeholder="Purana password"><input id="np" type="password" placeholder="Naya password (8+)"><button data-a="chpw">Password badlein</button></div>';
+ if(tab=='Delivery')h=delView();if(tab=='Hisab')h=hisabView();
  $('app').innerHTML=h;
 }
 const DEMO=[['Chai',20],['Coffee',40],['Cold Drink',30],['Samosa (2 pc)',30],['Paneer Tikka',220],['Paneer Butter Masala',190],['Dal Fry',130],['Tandoori Roti',12],['Butter Naan',40],['Jeera Rice',110],['Veg Biryani',160],['Gulab Jamun',50]];
 function adminView(){const sale=bills.filter(b=>!b.void).reduce((a,b)=>a+b.total,0),busy=new Set(kots.filter(k=>k.status!='cancelled').map(k=>k.table)).size;
- return `<div class="grid">${[['Aaj ki sale','₹'+sale],['Aaj ke bill',bills.length],['Chalu table',busy],['QR order pending',reqs.length],['Menu items',menu.length],['Staff',users.filter(x=>x.role!='owner'&&x.active).length]].map(([k,v])=>`<div class="box">${k}<h2>${v}</h2></div>`).join('')}</div>
+ return `<div class="grid">${[['Aaj ki sale','₹'+sale],['Aaj ke bill',bills.length],['Chalu table',busy],['QR order pending',reqs.length],['Menu items',menu.length],['Staff',users.filter(x=>x.role!='owner'&&x.active).length]].map(([k,v])=>`<div class="box stat">${k}<h2>${v}</h2></div>`).join('')}</div>
  <div class="box"><h3>Manage karein</h3><div class="row">${['Menu','Staff','Sales','Settings'].map(t=>`<button data-a="tab" data-v="${t}">${t}</button>`).join('')}</div><div class="row"><button class="go" data-a="demo">Demo items jodein</button><button data-a="undemo">Demo items hatayein</button><button data-a="csv">Saare bill (CSV)</button></div></div>
  <div class="box"><h3>Menu edit karein</h3>${menu.map(m=>`<div class="row"><input id="n_${esc(m.id)}" value="${esc(m.name)}" style="flex:1"><input id="r_${esc(m.id)}" type="number" value="${m.price}" style="width:90px"><button data-a="rate" data-v="${esc(m.id)}">Save</button><button data-a="del" data-v="${esc(m.id)}">Delete</button></div>`).join('')||'Abhi koi item nahi'}</div>`}
 async function csv(){try{const q=v=>{v=String(v??'');if(/^[=+\-@]/.test(v))v="'"+v;return'"'+v.replace(/"/g,'""')+'"'};
  const all=(await getDocs(col('bills'))).docs.map(d=>d.data()).sort((a,b)=>a.t-b.t);
  const text=[['Bill','Date','Table','Payment','Total','Cancelled'],...all.map(b=>[b.no,b.day,b.table,b.pay,b.total,b.void||''])].map(x=>x.map(q).join(',')).join('\n');
  const l=document.createElement('a');l.href=URL.createObjectURL(new Blob(['\ufeff'+text],{type:'text/csv'}));l.download='bills.csv';l.click()}catch(e){fail(e)}}
-function print(b){$('print').innerHTML=`<center>${set.logo?`<img src="${esc(set.logo)}" style="max-height:60px"><br>`:''}${b.void?'<b>CANCELLED</b><br>':''}<b>${esc(b.name||'')}</b><br>${esc(b.addr||'')}<br>${b.gstin?'GSTIN: '+esc(b.gstin):''}</center><p>Bill No ${b.no??'-'} | ${esc(b.table)}<br>${new Date(b.t).toLocaleString('en-IN')}</p>${b.items.map(i=>`${esc(i.n)} × ${i.q} = ₹${i.p*i.q}<br>`).join('')}<p>Subtotal ₹${b.sub}<br>Discount ₹${b.disc}<br>CGST ${b.rate/2}% ₹${b.cgst}<br>SGST ${b.rate/2}% ₹${b.sgst}<br><b>Total ₹${b.total} (${esc(b.pay)})</b></p>${b.cust?`<p>Points use: ${b.used} | Balance: ${b.points}</p>`:''}<center id="upiqr"></center>`;
+function print(b){$('print').innerHTML=`<center>${set.logo?`<img src="${esc(set.logo)}" style="max-height:60px"><br>`:''}${b.void?'<b>CANCELLED</b><br>':''}<b>${esc(b.name||'')}</b><br>${esc(b.addr||'')}<br>${b.gstin?'GSTIN: '+esc(b.gstin):''}</center><p>Bill No ${b.no??'-'} | ${esc(b.table)}<br>${new Date(b.t).toLocaleString('en-IN')}</p>${b.items.map(i=>`${esc(i.n)} × ${i.q} = ₹${i.p*i.q}<br>`).join('')}<p>Subtotal ₹${b.sub}<br>Discount ₹${b.disc}<br>CGST ${b.rate/2}% ₹${b.cgst}<br>SGST ${b.rate/2}% ₹${b.sgst}<br><b>Total ₹${b.total} (${esc(b.pay)})</b></p>${b.cust?`<p>Points use: ${b.used} | Balance: ${b.points}</p>`:''}<center id="upiqr"></center>${b.del?`<p>Delivery: ${esc(b.del.n)}, ${esc(b.del.m)}<br>${esc(b.del.a)}</p>`:''}<center>${esc(set.foot||'Dhanyavaad! Phir aaiye')}</center>`;
+ $('print').style.width=set.paper==58?'48mm':'72mm';
  if(b.upi&&b.total>0){new QRCode($('upiqr'),{text:`upi://pay?pa=${encodeURIComponent(b.upi)}&pn=${encodeURIComponent(b.name)}&am=${b.total}&cu=INR`,width:160,height:160})}
  setTimeout(()=>window.print(),400)}
 const qItems=q=>q.items.map(x=>{const m=menu.find(y=>y.id==x.id);return m&&x.q>0?{id:m.id,n:m.name,p:+m.price,q:Math.min(Math.floor(x.q),20)}:null}).filter(Boolean);
@@ -99,14 +109,14 @@ document.addEventListener('click',e=>{
  if(a=='table'){table=v;draft={}}
  if(a=='add'){const m=menu.find(x=>x.id==v);(draft[v]||={id:v,n:m.name,p:+m.price,q:0}).q++}
  if(a=='less'&&--draft[v].q<1)delete draft[v];
- if(a=='kot'&&Object.keys(draft).length){addDoc(col('kots'),{table,items:Object.values(draft),status:'new',billed:false,t:Date.now()}).catch(fail);draft={}}
+ if(a=='kot'&&Object.keys(draft).length)sendKot();
  if(a=='next'){const k=kots.find(x=>x.id==v);updateDoc(doc(col('kots'),v),{status:{new:'preparing',preparing:'ready',ready:'served'}[k.status]}).catch(fail)}
  if(a=='cancel'&&confirm('KOT cancel karein?'))updateDoc(doc(col('kots'),v),{status:'cancelled'}).catch(fail);
  if(a=='bill'){const ks=open();if(!ks.length||Object.keys(draft).length)return alert('Pehle KOT bhejein');makeBill(ks,table);return}
  if(a=='del'&&confirm('Item hatayein?'))deleteDoc(doc(col('menu'),v)).catch(fail);
  if(a=='toggle'){const x=users.find(y=>y.id==v);updateDoc(doc(db,'users',v),{active:!x.active}).catch(fail)}
  if(a=='feat')setDoc(doc(col('meta'),'settings'),{[v]:!on(v)},{merge:true}).catch(fail);
- if(a=='saveset'){const g=k=>$('s_'+k).value.trim();document.activeElement.blur();setDoc(doc(col('meta'),'settings'),{name:g('name'),addr:g('addr'),gstin:g('gstin'),gst:Math.min(Math.max(+g('gst')||0,0),28),count:Math.min(Math.max(parseInt(g('count'))||12,1),100),upi:g('upi')},{merge:true}).then(()=>alert('Save ho gaya')).catch(fail)}
+ if(a=='saveset'){const g=k=>$('s_'+k).value.trim();document.activeElement.blur();setDoc(doc(col('meta'),'settings'),{name:g('name'),addr:g('addr'),gstin:g('gstin'),gst:Math.min(Math.max(+g('gst')||0,0),28),count:Math.min(Math.max(parseInt(g('count'))||12,1),100),upi:g('upi'),paper:g('paper')=='58'?58:80,foot:g('foot').slice(0,100)},{merge:true}).then(()=>alert('Save ho gaya')).catch(fail)}
  if(a=='ok'){accept(v);return}
  if(a=='no'&&confirm('Order reject karein?'))deleteDoc(doc(col('requests'),v)).catch(fail);
  if(a=='tqr'){tableQr();return}
@@ -117,12 +127,15 @@ document.addEventListener('click',e=>{
  if(a=='nologo')setDoc(doc(col('meta'),'settings'),{logo:''},{merge:true}).catch(fail);
  if(a=='chpw'){changePw($('op').value,$('np').value);return}
  if(a=='void'){const why=prompt('Bill cancel karne ki wajah likhein');if(why?.trim())updateDoc(doc(col('bills'),v),{void:why.trim().slice(0,100)}).catch(fail)}
+ if(a=='dstat'){const d=dels.find(x=>x.id==v);updateDoc(doc(col('deliveries'),v),{status:d.status=='pending'?'out':'delivered',...(U.role=='rider'?{rider:uid}:{})}).catch(fail)}
+ if(a=='report'){report($('rf').value,$('rt').value);return}
+ if(a=='expense'){const note=$('xn').value.trim(),amt=+$('xa').value;if(!note||!(amt>0))return alert('Naam aur rakam bharein');addDoc(col('expenses'),{note,amt,day:today(),t:Date.now()}).then(()=>alert('Kharcha jud gaya')).catch(fail);document.activeElement.blur()}
  if(a=='staff'){addStaff($('se').value.trim(),$('sp').value,$('sr').value);return}
  if(a=='print')print(bills.find(b=>b.id==v));
  if(a=='item'){const n=$('mn').value.trim(),p=+$('mp').value;if(!n||!(p>0))return alert('Naam aur rate bharein');setDoc(doc(col('menu'),encodeURIComponent(n.toLowerCase())),{name:n,price:p}).catch(fail);document.activeElement.blur()}
  draw();
 });
-document.addEventListener('input',e=>{const i=e.target;if(i.id=='disc')disc=+i.value;if(i.id=='cust')cust=i.value;if(i.id=='pts')usePts=i.checked;if(i.id=='pay')pay=i.value});
+document.addEventListener('input',e=>{const i=e.target;if(i.id=='disc')disc=+i.value;if(i.id?.startsWith('dv_'))dv[i.id.slice(3)]=i.value;if(i.id=='cust')cust=i.value;if(i.id=='pts')usePts=i.checked;if(i.id=='pay')pay=i.value});
 let billing=false;
 async function makeBill(ks,tbl){
  if(billing)return;billing=true;
@@ -132,13 +145,27 @@ async function makeBill(ks,tbl){
    const id=on('loyalty')?cust.trim().replace(/[^A-Za-z0-9]/g,''):'',cr=id?doc(col('customers'),id):null,have=cr?(await tx.get(cr)).data()?.points||0:0;
    const items=ks.flatMap(k=>k.items),sub=sum(items),d=on('discount')?Math.min(Math.max(disc,0),sub):0,rate=on('gst')?+set.gst||0:0,half=Math.round((sub-d)*rate/2)/100;
    const net=Math.round(sub-d+half*2),used=usePts?Math.min(have,net):0,left=have-used+Math.floor((net-used)/100);if(cr)tx.set(cr,{points:left});
-   const b={cust:id,used,points:left,upi:set.upi||'',no:n,table:tbl,items,sub,disc:d,rate,cgst:half,sgst:half,total:net-used,pay,t:Date.now(),day:today(),name:set.name||'VIKAA RESTRO POS',addr:set.addr||'',gstin:set.gstin||''};
+   const dk=ks.find(k=>k.del);const b={del:dk?dk.info:null,delId:dk?dk.del:'',cust:id,used,points:left,upi:set.upi||'',no:n,table:tbl,items,sub,disc:d,rate,cgst:half,sgst:half,total:net-used,pay,t:Date.now(),day:today(),name:set.name||'VIKAA RESTRO POS',addr:set.addr||'',gstin:set.gstin||''};
    tx.set(doc(col('bills'),ks[0].id),b);refs.forEach(x=>tx.update(x,{billed:true}));tx.set(c,{n});return b});
-  disc=0;cust='';usePts=false;print(b);draw()}
+  if(b.delId)updateDoc(doc(col('deliveries'),b.delId),{total:b.total}).catch(fail);disc=0;cust='';usePts=false;print(b);draw()}
  catch(e){fail(e)}finally{billing=false}
 }
+function sendKot(){let t=table,extra={};
+ if(t=='Delivery'){const m=dv.m.replace(/\D/g,'');if(!dv.n.trim()||m.length<10||!dv.a.trim())return alert('Naam, 10 digit mobile aur address bharein');
+  const id='D'+Date.now(),info={n:dv.n.trim(),m,a:dv.a.trim()};t='Delivery '+id.slice(-4);extra={del:id,info};
+  setDoc(doc(col('deliveries'),id),{...info,table:t,items:Object.values(draft),total:0,rider:'',status:'pending',day:today(),t:Date.now()}).catch(fail);table=t;dv={n:'',m:'',a:''}}
+ else if(t.startsWith('Delivery')){const k=kots.find(k=>k.table==t&&k.del);if(k)extra={del:k.del,info:k.info}}
+ addDoc(col('kots'),{table:t,items:Object.values(draft),status:'new',billed:false,t:Date.now(),...extra}).catch(fail);draft={}}
+function delView(){return dels.map(d=>`<div class="box"><b>${esc(d.table)}: ${esc(d.n)}</b> (${esc(d.status)})<p>${esc(d.a)}<br>${list(d.items)}<br><b>${d.total?'Lena hai ₹'+d.total:'Bill abhi nahi bana'}</b></p><div class="row"><a href="tel:${esc(d.m)}">Call ${esc(d.m)}</a><a href="https://maps.google.com/?q=${encodeURIComponent(d.a)}" target="_blank" rel="noopener">Map</a></div>${d.status=='delivered'?'':d.rider&&d.rider!=uid&&U.role=='rider'?'<small>Dusre rider ke paas hai</small>':`<button class="go" data-a="dstat" data-v="${d.id}">${d.status=='pending'?'Delivery par nikle':'Deliver ho gaya'}</button>`}</div>`).join('')||'<div class="box">Aaj koi delivery nahi. POS mein Delivery button se order lein.</div>'}
+function hisabView(){const f=rep?.from||today(),t=rep?.to||today();let h=`<div class="box"><h3>Report</h3><div class="row"><input id="rf" type="date" value="${f}"><input id="rt" type="date" value="${t}"><button class="go" data-a="report">Dekhein</button></div></div>`;
+ if(rep)h+=`<div class="grid">${[['Sale',rep.sale],['Kharcha',rep.out],['Sale − Kharcha',rep.sale-rep.out],['Cash',rep.pay.Cash||0],['UPI',rep.pay.UPI||0],['Card',rep.pay.Card||0],['GST',rep.gst],['Discount',rep.disc]].map(([k,v])=>`<div class="box stat">${k}<h2>₹${Math.round(v*100)/100}</h2></div>`).join('')}</div><div class="box"><h3>Sabse zyada bike (${rep.n} bill)</h3>${rep.top.map(([n,q])=>esc(n)+' × '+q).join('<br>')||'-'}</div><div class="box"><h3>Kharche</h3>${rep.exp.map(x=>`<div class="row"><span>${esc(x.day)} ${esc(x.note)}</span>₹${x.amt}</div>`).join('')||'-'}</div>`;
+ return h+'<div class="box row"><input id="xn" placeholder="Kharcha: kis cheez ka"><input id="xa" type="number" placeholder="₹"><button class="go" data-a="expense">Aaj ka kharcha jodein</button></div>'}
+async function report(from,to){try{const get=async n=>(await getDocs(query(col(n),where('day','>=',from),where('day','<=',to)))).docs.map(d=>d.data());
+ const bs=(await get('bills')).filter(b=>!b.void),exp=await get('expenses'),pay={},items={};let sale=0,gst=0,dc=0;
+ bs.forEach(b=>{sale+=b.total;gst+=(b.cgst||0)+(b.sgst||0);dc+=b.disc||0;pay[b.pay]=(pay[b.pay]||0)+b.total;b.items.forEach(i=>items[i.n]=(items[i.n]||0)+i.q)});
+ rep={from,to,sale,gst,disc:dc,pay,exp,n:bs.length,out:exp.reduce((a,x)=>a+x.amt,0),top:Object.entries(items).sort((a,b)=>b[1]-a[1]).slice(0,8)};document.activeElement?.blur();draw()}catch(e){fail(e)}}
 async function addStaff(email,pw,role){const second=initializeApp(cfg,'s'+Date.now()),a2=getAuth(second);
- try{const c=await createUserWithEmailAndPassword(a2,email,pw);await setDoc(doc(db,'users',c.user.uid),{rid:U.rid,role,active:true,email});await signOut(a2);alert('Staff account ban gaya')}catch(e){fail(e)}}
+ try{const c=await createUserWithEmailAndPassword(a2,email,pw);await setDoc(doc(db,'users',c.user.uid),{rid:U.rid,role,active:true,email,name:$('sn').value.trim()});await signOut(a2);alert('Staff account ban gaya')}catch(e){fail(e)}}
 document.addEventListener('change',e=>{if(e.target.id!='logo'||!e.target.files[0])return;const im=new Image(),url=URL.createObjectURL(e.target.files[0]);
  im.onload=()=>{const k=Math.min(1,240/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(url);e.target.blur();setDoc(doc(col('meta'),'settings'),{logo:c.toDataURL('image/png')},{merge:true}).catch(fail)};
  im.onerror=()=>alert('Ye image nahi khuli');im.src=url});

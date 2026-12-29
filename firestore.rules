@@ -1,0 +1,47 @@
+rules_version = '2';
+service cloud.firestore {
+ match /databases/{db}/documents {
+  function me(){ return get(/databases/$(db)/documents/users/$(request.auth.uid)).data; }
+  function has(rid, roles){ return request.auth != null && me().active == true && me().rid == rid && me().role in roles; }
+  function only(f){ return request.resource.data.diff(resource.data).affectedKeys().hasOnly(f); }
+  match /users/{uid} {
+   allow read: if request.auth != null && (request.auth.uid == uid || has(resource.data.rid, ['owner']));
+   allow update: if has(resource.data.rid, ['owner']) && resource.data.role != 'owner' && only(['active']);
+   allow create: if has(request.resource.data.rid, ['owner']) && request.resource.data.role in ['manager','cashier','waiter','kitchen'];
+  }
+  match /restaurants/{rid} {
+   allow read: if has(rid, ['owner','manager','cashier','waiter','kitchen']);
+   match /menu/{id} {
+    allow read: if true;
+    allow write: if has(rid, ['owner','manager']);
+   }
+   match /kots/{id} {
+    allow read: if has(rid, ['owner','manager','cashier','waiter','kitchen']);
+    allow create: if has(rid, ['owner','manager','cashier','waiter']) && request.resource.data.billed == false && request.resource.data.status == 'new';
+    allow update: if (has(rid, ['owner','manager','kitchen']) && only(['status']))
+      || (has(rid, ['owner','manager','cashier']) && resource.data.billed == false && only(['billed']));
+   }
+   match /meta/settings {
+    allow read: if has(rid, ['owner','manager','cashier','waiter','kitchen']);
+    allow write: if has(rid, ['owner']);
+   }
+   match /meta/counter {
+    allow read: if has(rid, ['owner','manager','cashier']);
+    allow create: if has(rid, ['owner','manager','cashier']) && request.resource.data.n == 1;
+    allow update: if has(rid, ['owner','manager','cashier']) && request.resource.data.n == resource.data.n + 1;
+   }
+   match /requests/{id} {
+    allow create: if request.resource.data.keys().hasOnly(['table','items','t']) && request.resource.data.table.matches('Table [0-9]{1,3}') && request.resource.data.items is list && request.resource.data.items.size() <= 20;
+    allow read, delete: if has(rid, ['owner','manager','cashier','waiter']);
+   }
+   match /customers/{id} {
+    allow read, write: if has(rid, ['owner','manager','cashier']);
+   }
+   match /bills/{id} {
+    allow read: if has(rid, ['owner','manager','cashier']);
+    allow create: if has(rid, ['owner','manager','cashier']);
+    allow update: if has(rid, ['owner']) && only(['void']) && !('void' in resource.data);
+   }
+  }
+ }
+}

@@ -1,0 +1,17 @@
+<!DOCTYPE html><html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Menu</title>
+<style>body{font:17px system-ui;max-width:480px;margin:auto;padding:12px}.r{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid #ddd}.r span{flex:1}button{font:inherit;padding:8px 16px}</style></head><body><h2 id="h">Menu load ho raha hai...</h2><div id="m"></div><p><button id="go">Order bhejein</button></p>
+<script type="module">
+import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+import {getFirestore,collection,getDocs,addDoc} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+const $=i=>document.getElementById(i);
+try{
+ const {c,r,t}=JSON.parse(atob(location.hash.slice(1))),db=getFirestore(initializeApp(c));
+ const menu=(await getDocs(collection(db,'restaurants',r,'menu'))).docs.map(d=>({id:d.id,...d.data(),q:0}));
+ $('h').textContent=t+' - Menu';
+ menu.forEach(x=>{const d=document.createElement('div');d.className='r';d.innerHTML='<span></span><button>−</button><b>0</b><button>+</button>';
+  d.children[0].textContent=x.name+' ₹'+x.price;const set=n=>{x.q=Math.min(Math.max(x.q+n,0),20);d.children[2].textContent=x.q};d.children[1].onclick=()=>set(-1);d.children[3].onclick=()=>set(1);$('m').append(d)});
+ $('go').onclick=async()=>{const items=menu.filter(x=>x.q).map(x=>({id:x.id,q:x.q}));if(!items.length)return alert('Item chunein');$('go').disabled=true;
+  try{await addDoc(collection(db,'restaurants',r,'requests'),{table:t,items,t:Date.now()});$('h').textContent='Order bhej diya. Waiter confirm karega.';$('m').textContent='';$('go').hidden=true}
+  catch(e){$('go').disabled=false;alert('Order nahi gaya. Waiter ko bulayein.')}};
+}catch(e){$('h').textContent='Menu nahi khula. Table ka QR dobara scan karein.'}
+</script></body></html>

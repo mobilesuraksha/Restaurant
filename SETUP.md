@@ -32,3 +32,6 @@ Inventory, purchase, accounts, payroll, attendance, AI reports, multi-outlet, Su
 5. Order Delivery tab me aayega. Confirm karein, phir POS se bill banayein.
 
 UPI payment apne aap verify nahi hota: UTR bank app me check karein. Location phone se aati hai, isliye address bhi call karke confirm karein.
+
+## Bill Hold
+Rules dobara Publish karein. POS me item jodein > Bill Hold karein > naya bill banayein > baad me 'Wapas nikalein'. Wapas nikalne ke liye internet chahiye.

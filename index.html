@@ -35,22 +35,23 @@ const fb=initializeApp(cfg),auth=getAuth(fb),db=initializeFirestore(fb,{localCac
 const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const fail=e=>alert('Save/load nahi hua: '+e.code);
 const ACCESS={owner:['Dashboard','POS','Delivery','Hisab','Kitchen','Menu','Sales','Staff','Settings'],manager:['POS','Delivery','Hisab','Kitchen','Menu','Sales'],cashier:['POS','Delivery','Sales'],waiter:['POS'],kitchen:['Kitchen'],rider:['Delivery']};
-let U,menu=[],kots=[],dels=[],onl=[],uid='',dv={n:'',m:'',a:''},rep=null,bills=[],allToday=[],users=[],set={},reqs=[],cust=new URLSearchParams(location.search).get('card')||'',usePts=false,tab,table='Table 1',pay='Cash',disc=0,draft={},stops=[];
+let U,menu=[],kots=[],dels=[],onl=[],holds=[],uid='',dv={n:'',m:'',a:''},rep=null,bills=[],allToday=[],users=[],set={},reqs=[],cust=new URLSearchParams(location.search).get('card')||'',usePts=false,tab,table='Table 1',pay='Cash',disc=0,draft={},stops=[];
 const col=n=>collection(db,'restaurants',U.rid,n);
 const today=()=>new Date().toLocaleDateString('en-CA');
 onAuthStateChanged(auth,async user=>{
- stops.forEach(f=>f());stops=[];menu=[];kots=[];dels=[];rep=null;bills=[];allToday=[];users=[];set={};reqs=[];draft={};U=null;$('nav').innerHTML=$('who').textContent='';
+ stops.forEach(f=>f());stops=[];menu=[];kots=[];dels=[];holds=[];onl=[];rep=null;bills=[];allToday=[];users=[];set={};reqs=[];draft={};U=null;$('nav').innerHTML=$('who').textContent='';
  if(!user)return $('app').innerHTML='<div class="box"><h2>Login</h2><div class="row"><input id="em" type="email" placeholder="Email"><input id="pw" type="password" placeholder="Password"><button class="go" data-a="login">Login</button><button data-a="forgot">Password bhool gaye?</button></div></div>';
  try{U=(await getDoc(doc(db,'users',user.uid))).data()}catch(e){fail(e)}
  if(!U?.active||!ACCESS[U.role]){alert('Is account ko access nahi hai');return signOut(auth)}
  tab=ACCESS[U.role][0];$('who').textContent=U.role;
  const watch=(q,set)=>stops.push(onSnapshot(q,s=>{set(s.docs.map(d=>({id:d.id,...d.data()})));draw()},fail));
- uid=user.uid;if(U.role!='rider')watch(col('menu'),x=>menu=x);if(ACCESS[U.role].includes('Delivery'))watch(query(col('deliveries'),where('day','==',today())),x=>dels=x.sort((a,b)=>b.t-a.t));if(['owner','manager','cashier'].includes(U.role))watch(col('online'),x=>onl=x.sort((a,b)=>a.t-b.t));if(!['kitchen','rider'].includes(U.role))watch(col('requests'),x=>reqs=x);stops.push(onSnapshot(doc(col('meta'),'settings'),d=>{set=d.data()||{};if(U.role=='owner'&&d.exists())setDoc(doc(col('meta'),'public'),{name:set.name||'',upi:set.upi||'',gst:on('gst')?+set.gst||0:0,online:set.online===true,cod:on('cod'),upiPay:on('upiPay'),geo:on('geo')&&!!set.lat,lat:+set.lat||0,lng:+set.lng||0,km:+set.km||3,min:+set.min||0}).catch(fail);document.querySelector?.('header span')?.replaceChildren(set.name||'VIKAA RESTRO POS');draw()},fail));
+ uid=user.uid;if(U.role!='rider')watch(col('menu'),x=>menu=x);if(ACCESS[U.role].includes('Delivery'))watch(query(col('deliveries'),where('day','==',today())),x=>dels=x.sort((a,b)=>b.t-a.t));if(['owner','manager','cashier'].includes(U.role))watch(col('online'),x=>onl=x.sort((a,b)=>a.t-b.t));if(!['kitchen','rider'].includes(U.role)){watch(col('requests'),x=>reqs=x);watch(col('holds'),x=>holds=x.sort((a,b)=>a.t-b.t))}stops.push(onSnapshot(doc(col('meta'),'settings'),d=>{set=d.data()||{};if(U.role=='owner'&&d.exists())setDoc(doc(col('meta'),'public'),{name:set.name||'',upi:set.upi||'',gst:on('gst')?+set.gst||0:0,online:set.online===true,cod:on('cod'),upiPay:on('upiPay'),geo:on('geo')&&!!set.lat,lat:+set.lat||0,lng:+set.lng||0,km:+set.km||3,min:+set.min||0}).catch(fail);document.querySelector?.('header span')?.replaceChildren(set.name||'VIKAA RESTRO POS');draw()},fail));
  if(U.role=='owner')watch(query(collection(db,'users'),where('rid','==',U.rid)),x=>users=x);if(U.role!='rider')watch(query(col('kots'),where('billed','==',false)),x=>kots=x.sort((a,b)=>a.t-b.t));
  if(ACCESS[U.role].includes('Sales'))watch(query(col('bills'),where('day','==',today())),x=>{allToday=x;bills=x});
  draw();
 });
-const open=()=>kots.filter(k=>k.table==table&&k.status!='cancelled');
+const held=id=>holds.some(h=>(h.ids||[]).includes(id));
+const open=()=>kots.filter(k=>!held(k.id)&&k.table==table&&k.status!='cancelled');
 const sum=l=>l.reduce((s,i)=>s+i.p*i.q,0);
 const list=l=>l.map(i=>`${esc(i.n)} × ${i.q}`).join('<br>');
 const FEAT={tables:'Tables',kitchen:'Kitchen screen',discount:'Discount',gst:'GST',qr:'Table QR order',loyalty:'Loyalty card',card:'Card payment'};
@@ -64,11 +65,12 @@ function draw(){
  $('nav').innerHTML=tabsFor().map(t=>`<button data-a="tab" data-v="${t}" class="${t==tab?'on':''}">${t}${t=='Delivery'&&onl.length?' ('+onl.length+')':''}</button>`).join('')+'<button data-a="out">Logout</button>';
  let h='';
  if(tab=='POS'){
-  h='<div class="row">'+['Parcel',...(on('tables')?Array.from({length:set.count||12},(_,i)=>'Table '+(i+1)):[]),'Delivery',...new Set(kots.filter(k=>k.del).map(k=>k.table))].map(t=>`<button data-a="table" data-v="${t}" class="${t==table?'on':''}">${t}${kots.some(k=>k.table==t&&k.status!='cancelled')?' ●':''}</button>`).join('')+'</div><div class="box grid">'+(menu.map(m=>`<button data-a="add" data-v="${m.id}">${esc(m.name)}<br><b>₹${m.price}</b></button>`).join('')||'Menu tab mein item jodein')+'</div>';
+  h='<div class="row">'+['Parcel',...(on('tables')?Array.from({length:set.count||12},(_,i)=>'Table '+(i+1)):[]),'Delivery',...new Set(kots.filter(k=>k.del).map(k=>k.table))].map(t=>`<button data-a="table" data-v="${t}" class="${t==table?'on':''}">${t}${kots.some(k=>!held(k.id)&&k.table==t&&k.status!='cancelled')?' ●':''}</button>`).join('')+'</div><div class="box grid">'+(menu.map(m=>`<button data-a="add" data-v="${m.id}">${esc(m.name)}<br><b>₹${m.price}</b></button>`).join('')||'Menu tab mein item jodein')+'</div>';
   const d=Object.values(draft),o=open().flatMap(k=>k.items);
   if(on('qr'))h=reqs.map(q=>`<div class="box"><b>QR order: ${esc(q.table)}</b><p>${qItems(q).map(i=>`${esc(i.n)} × ${i.q}`).join('<br>')}</p><button class="go" data-a="ok" data-v="${q.id}">Confirm</button> <button data-a="no" data-v="${q.id}">Reject</button></div>`).join('')+h;
+  if(holds.length)h=`<div class="box"><h3>Hold bill (${holds.length})</h3>${holds.map(x=>`<div class="row"><span><b>${esc(x.name)}</b> (${esc(x.table)}) ₹${sum([...Object.values(x.draft||{}),...kots.filter(k=>(x.ids||[]).includes(k.id)&&k.status!='cancelled').flatMap(k=>k.items)])}</span><button class="go" data-a="resume" data-v="${x.id}">Wapas nikalein</button></div>`).join('')}</div>`+h;
   if(table=='Delivery')h+=`<div class="box"><h3>Home delivery</h3><div class="row">${[['n','Customer naam'],['m','Mobile'],['a','Poora address']].map(([k,l])=>`<input id="dv_${k}" placeholder="${l}" value="${esc(dv[k])}">`).join('')}</div></div>`;
-  h+=`<div class="box"><h3>${table}: naya order</h3>${d.map(i=>`<div class="row"><span>${esc(i.n)} × ${i.q}</span><button data-a="less" data-v="${i.id}">−</button></div>`).join('')}<button class="go" data-a="kot">KOT bhejein</button></div><div class="box"><h3>Kitchen ko bheja hua</h3>${list(o)}<h2>Total ₹${sum(o)}</h2>${U.role!='waiter'?`${on('loyalty')?`<div class="row"><input id="cust" placeholder="Mobile / card ID" value="${esc(cust)}"><label><input id="pts" type="checkbox" ${usePts?'checked':''}> Points use karein</label></div>`:''}<div class="row">${on('discount')?`Discount ₹<input id="disc" type="number" value="${disc||''}">`:''}</div><div class="row"><select id="pay">${['Cash','UPI',...(on('card')?['Card']:[])].map(p=>`<option ${p==pay?'selected':''}>${p}</option>`).join('')}</select><button class="go" data-a="bill">Bill banayein</button></div>`:''}</div>`;
+  h+=`<div class="box"><h3>${table}: naya order</h3>${d.map(i=>`<div class="row"><span>${esc(i.n)} × ${i.q}</span><button data-a="less" data-v="${i.id}">−</button></div>`).join('')}<button class="go" data-a="kot">KOT bhejein</button> <button data-a="hold">Bill Hold karein</button></div><div class="box"><h3>Kitchen ko bheja hua</h3>${list(o)}<h2>Total ₹${sum(o)}</h2>${U.role!='waiter'?`${on('loyalty')?`<div class="row"><input id="cust" placeholder="Mobile / card ID" value="${esc(cust)}"><label><input id="pts" type="checkbox" ${usePts?'checked':''}> Points use karein</label></div>`:''}<div class="row">${on('discount')?`Discount ₹<input id="disc" type="number" value="${disc||''}">`:''}</div><div class="row"><select id="pay">${['Cash','UPI',...(on('card')?['Card']:[])].map(p=>`<option ${p==pay?'selected':''}>${p}</option>`).join('')}</select><button class="go" data-a="bill">Bill banayein</button></div>`:''}</div>`;
  }
  if(tab=='Kitchen')h='<div class="grid">'+(kots.filter(k=>['new','preparing','ready'].includes(k.status)).map(k=>`<div class="box"><b>${esc(k.table)}</b> (${esc(k.status)})<br><small>${Math.max(0,Math.round((Date.now()-k.t)/6e4))} min</small><p>${list(k.items)}</p>${U.role=='waiter'?'':`<button class="go" data-a="next" data-v="${k.id}">${k.status=='new'?'Banana shuru':k.status=='preparing'?'Ready':'Served'}</button> ${U.role!='kitchen'?`<button data-a="cancel" data-v="${k.id}">Cancel</button>`:''}`}</div>`).join('')||'Koi pending KOT nahi')+'</div>';
  if(tab=='Menu')h='<div class="box row"><input id="mn" placeholder="Item naam"><input id="mp" type="number" placeholder="Rate"><button class="go" data-a="item">Save</button></div><div class="box">'+menu.map(m=>`<div class="row"><span>${esc(m.name)}</span>₹${m.price}<button data-a="del" data-v="${m.id}">Hatayein</button></div>`).join('')+'<small>Rate badalne ke liye usi naam se dobara save karein.</small></div>';
@@ -90,6 +92,14 @@ async function takeOnline(id){const q=onl.find(x=>x.id==id),items=onlItems(q);if
  try{await runTransaction(db,async tx=>{const ref=doc(col('online'),id);if(!(await tx.get(ref)).data())throw {code:'order pehle hi le liya gaya'};
   tx.set(doc(col('deliveries'),del),{...info,table,items,total:0,rider:'',status:'pending',day:today(),t:Date.now(),note:q.pay=='UPI'?'UPI UTR '+q.utr:'Cash on delivery'});
   tx.set(doc(col('kots')),{table,items,status:'new',billed:false,t:Date.now(),del,info});tx.delete(ref)})}catch(e){fail(e)}}
+function holdBill(){const ids=open().map(k=>k.id);if(!ids.length&&!Object.keys(draft).length)return alert('Hold karne ke liye pehle item jodein');
+ const name=prompt('Grahak ka naam ya pehchan',table+' '+new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'}));if(name===null)return;
+ addDoc(col('holds'),{name:name.trim().slice(0,40)||table,table,draft,ids,disc,cust,dv,t:Date.now()}).catch(fail);
+ draft={};disc=0;cust='';usePts=false;dv={n:'',m:'',a:''};draw()}
+async function resumeBill(id){const h=holds.find(x=>x.id==id);if(!h)return;
+ if(Object.keys(draft).length||kots.some(k=>!held(k.id)&&k.table==h.table&&k.status!='cancelled'))return alert('Pehle chalu bill banayein ya Hold karein');
+ try{await runTransaction(db,async tx=>{const ref=doc(col('holds'),id);if(!(await tx.get(ref)).data())throw {code:'ye bill pehle hi nikal liya gaya'};tx.delete(ref)});
+  table=h.table;draft=h.draft||{};disc=h.disc||0;cust=h.cust||'';dv=h.dv||{n:'',m:'',a:''};draw()}catch(e){fail(e)}}
 const DEMO=[['Chai',20],['Coffee',40],['Cold Drink',30],['Samosa (2 pc)',30],['Paneer Tikka',220],['Paneer Butter Masala',190],['Dal Fry',130],['Tandoori Roti',12],['Butter Naan',40],['Jeera Rice',110],['Veg Biryani',160],['Gulab Jamun',50]];
 function adminView(){const sale=bills.filter(b=>!b.void).reduce((a,b)=>a+b.total,0),busy=new Set(kots.filter(k=>k.status!='cancelled').map(k=>k.table)).size;
  return `<div class="grid">${[['Aaj ki sale','₹'+sale],['Aaj ke bill',bills.length],['Chalu table',busy],['QR order pending',reqs.length],['Menu items',menu.length],['Staff',users.filter(x=>x.role!='owner'&&x.active).length]].map(([k,v])=>`<div class="box stat">${k}<h2>${v}</h2></div>`).join('')}</div>
@@ -130,6 +140,8 @@ document.addEventListener('click',e=>{
  if(a=='ok'){accept(v);return}
  if(a=='no'&&confirm('Order reject karein?'))deleteDoc(doc(col('requests'),v)).catch(fail);
  if(a=='tqr'){tableQr();return}
+ if(a=='hold'){holdBill();return}
+ if(a=='resume'){resumeBill(v);return}
  if(a=='stock')updateDoc(doc(col('menu'),v),{off:!menu.find(m=>m.id==v).off}).catch(fail);
  if(a=='online'){saveOnline({online:set.online!==true});return}
  if(a=='here'){navigator.geolocation.getCurrentPosition(p=>saveOnline({lat:p.coords.latitude,lng:p.coords.longitude}),()=>alert('Location permission dein'),{enableHighAccuracy:true});return}

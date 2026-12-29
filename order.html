@@ -56,6 +56,7 @@ main{max-width:1160px;padding:16px 14px 105px;gap:16px}
 @media(max-width:799px){main{display:block;padding:12px 10px 95px}#co{margin-top:14px}#bar{display:block}#list{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.card{padding:8px}.card .photo{height:116px}.card strong{font-size:13px;min-height:34px}.card .price{font-size:15px}header h1{font-size:30px;margin-top:18px}header:after{font-size:48px;right:12px;bottom:22px}.box{padding:12px}}
 @media(max-width:360px){#list{grid-template-columns:1fr}.card{display:grid;grid-template-columns:92px 1fr;align-items:center}.card .photo{height:92px;grid-row:span 3}.card div{grid-column:2}.card strong{min-height:0}}
 
+dialog{border:0;border-radius:20px;padding:24px;max-width:340px;width:calc(100% - 32px);text-align:center;background:var(--card);color:var(--ink)}dialog::backdrop{background:#000a}dialog div{width:64px;height:64px;margin:auto;border-radius:50%;background:var(--y);color:#073f30;font-size:38px;line-height:64px}
 </style></head><body><header><div class="top"><button id="inst">App install karein</button><button id="login" hidden>Gmail se login</button></div><h1 id="h">Load ho raha hai...</h1><p id="sub"></p><button class="cta" id="start" hidden>Menu dekhein</button></header>
 <main id="main" hidden><section class="box" id="menu"><input id="find" placeholder="🔎  Search dishes, snacks and drinks..." aria-label="Search menu"><nav id="cats"></nav><div id="list"></div></section>
 <section class="box" id="co"><h2>🛍️ Your order</h2><h3 id="tot"></h3>
@@ -65,6 +66,7 @@ main{max-width:1160px;padding:16px 14px 105px;gap:16px}
 <div id="up" hidden><div id="qr"></div><p><a id="ul">UPI app se pay karein</a></p><input id="utr" placeholder="Payment ke baad 12 digit UTR" inputmode="numeric" maxlength="12"></div>
 <button class="go" id="go">Order bhejein</button><div id="hist"></div></section></main>
 <div id="bar" hidden></div>
+<dialog id="ty"><div>✓</div><h2>Thank you!</h2><p id="tmsg"></p><form method="dialog"><button class="go">Home par jayein, dobara order karein</button></form></dialog>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script type="module">
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
@@ -104,10 +106,13 @@ function locate(){$('loc').textContent='Location le rahe hain...';
   $('loc').textContent=S.geo?`Aap ${km().toFixed(1)} km door hain. ${km()<=S.km?'Delivery available hai.':'Delivery sirf '+S.km+' km tak hai.'}`:'Location mil gayi'},
   ()=>$('loc').textContent='Location nahi mili. Phone me location ON karke permission dein.',{enableHighAccuracy:true,timeout:15000})}
 function update(){
- const sub=menu.reduce((s,x)=>s+x.price*x.q,0),half=Math.round(sub*(S.gst||0)/2)/100;total=Math.round(sub+half*2);
- $('tot').textContent=`Total ₹${total}${S.gst?' (GST samet)':''}`;$('bar').textContent=`🛍️ View cart  ·  ₹${total}  ·  Tap to checkout`;
+ const sub=menu.reduce((s,x)=>s+x.price*x.q,0),off=pay()=='UPI'?Math.round(sub*(S.upiOff||0))/100:0,half=Math.round((sub-off)*(S.gst||0)/2)/100;total=Math.round(sub-off+half*2);
+ $('tot').textContent=`Total ₹${total}${S.gst?' (GST samet)':''}${off?`, ₹${off} ki chhoot`:''}`;$('bar').textContent=`🛍️ View cart  ·  ₹${total}  ·  Tap to checkout`;
  $('up').hidden=pay()!='UPI';$('qr').textContent='';
  if(pay()=='UPI'&&total){const u=`upi://pay?pa=${encodeURIComponent(S.upi)}&pn=${encodeURIComponent(S.name||'Shop')}&am=${total}&cu=INR`;$('ul').href=u;new QRCode($('qr'),{text:u,width:180,height:180})}}
+function thanks(amt){$('tmsg').textContent=`${S.name||'Hamare restaurant'} se order karne ke liye shukriya! Aapka ₹${amt} ka order mil gaya hai. Confirm karne ke liye call aa sakta hai.`;
+ $('ty').showModal();const t=setTimeout(()=>$('ty').close(),10000);
+ $('ty').onclose=()=>{clearTimeout(t);menu.forEach(x=>x.q=0);$('utr').value='';$('go').disabled=false;cat='Sab';$('find').value='';show();update();scrollTo({top:0,behavior:'smooth'})}}
 async function send(){
  const items=menu.filter(x=>x.q).map(x=>({id:x.id,q:x.q})),n=$('n').value.trim(),m=$('m').value.trim(),a=$('a').value.trim(),utr=pay()=='UPI'?$('utr').value.trim():'';
  if(!items.length)return alert('Pehle item chunein');
@@ -118,7 +123,7 @@ async function send(){
  if(pay()=='UPI'&&!/^\d{12}$/.test(utr))return alert('12 digit UTR bharein');
  $('go').disabled=true;
  try{await addDoc(collection(db,'restaurants',r,'online'),{n,m,a,items,pay:pay(),utr,lat:pos?.lat||0,lng:pos?.lng||0,t:Date.now()});remember(n,m,a);
-  $('main').hidden=$('bar').hidden=true;$('h').textContent='Order bhej diya';$('sub').textContent=`₹${total}. Confirm karne ke liye dukaan se call aa sakta hai.`}
+  thanks(total)}
  catch(e){$('go').disabled=false;alert('Order nahi gaya. Internet check karein ya dukaan par call karein.')}}
 try{
  const C=JSON.parse(atob('eyJhcGlLZXkiOiAiQUl6YVN5RGp4c3hiQzR5SVVjSHBYaXh1Vy14bUVzVEVUMDdvR0xZIiwgImF1dGhEb21haW4iOiAicmVzdGF1cmFudC1lZjM2ZC5maXJlYmFzZWFwcC5jb20iLCAicHJvamVjdElkIjogInJlc3RhdXJhbnQtZWYzNmQiLCAic3RvcmFnZUJ1Y2tldCI6ICJyZXN0YXVyYW50LWVmMzZkLmZpcmViYXNlc3RvcmFnZS5hcHAiLCAibWVzc2FnaW5nU2VuZGVySWQiOiAiNjk5NDQzMDI2MTA5IiwgImFwcElkIjogIjE6Njk5NDQzMDI2MTA5OndlYjoyZDkyMmE2MjFlZDQ3ZDhkYTFiZmQ0In0='));let h={c:C,r:'r1'},raw=location.hash.slice(1);
@@ -128,7 +133,7 @@ try{
  $('h').textContent=S.name||'Online Order';
  $('sub').textContent=(S.online?'Ghar baithe order karein'+(S.geo?`, ${S.km} km tak delivery`:''):'Abhi online order band hai. Menu dekh sakte hain.')+(S.addr?'. '+S.addr:'');
  menu=(await getDocs(collection(db,'restaurants',r,'menu'))).docs.map(d=>({id:d.id,...d.data(),q:0})).filter(x=>!x.off);
- const cod=S.cod!==false,upi=S.upiPay!==false&&!!S.upi;$('lc').hidden=!cod;$('lu').hidden=!upi;
+ const cod=S.cod!==false,upi=S.upiPay!==false&&!!S.upi;if(S.upiOff)$('lu').append(` (${S.upiOff}% chhoot)`);$('lc').hidden=!cod;$('lu').hidden=!upi;
  if(cod||upi)document.querySelector(`[value=${cod?'COD':'UPI'}]`).checked=true;
  document.querySelectorAll('[name=p]').forEach(i=>i.onchange=update);
  $('main').hidden=$('start').hidden=false;$('go').onclick=send;$('lb').onclick=locate;$('find').oninput=show;

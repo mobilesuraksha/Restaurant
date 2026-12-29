@@ -8,14 +8,22 @@ nav,.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0}nav
 button,input,select{font:inherit;padding:11px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);min-width:0}
 button.on,button.go{background:var(--acc);border-color:var(--acc);color:#fff}
 main{padding:8px;max-width:1100px;margin:auto}.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px}
-.grid{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}.row span{flex:1}#print{display:none}
+.grid{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(145px,1fr))}.row span{flex:1}#print{display:none}
 @media print{header,nav,main{display:none}#print{display:block;width:72mm;font:12px monospace;color:#000}body{background:#fff}}
 header{background:linear-gradient(110deg,#14213d,#7c2d92 60%,#e8590c);font-size:19px;padding:16px;box-shadow:0 3px 14px #0004}
 nav{position:sticky;top:0;background:var(--bg);flex-wrap:nowrap;overflow-x:auto;padding:8px;margin:0;z-index:2}nav button{white-space:nowrap;border-radius:22px;font-weight:600}
 button{cursor:pointer;font-weight:600}button:active{transform:scale(.96)}
 button.on,button.go{background:linear-gradient(110deg,#e8590c,#d6336c);border:0;box-shadow:0 4px 12px #e8590c55}
 .box{border-radius:18px;box-shadow:0 8px 22px #0000001a}input,select{flex:1 1 140px}
-.grid button{min-height:84px;border-top:5px solid var(--acc);border-radius:16px}
+.grid button{min-height:92px;border:1px solid var(--line);border-top:4px solid var(--acc);border-radius:16px;background:var(--card);box-shadow:0 5px 16px #0000000d}
+.box h2,.box h3{letter-spacing:-.02em}
+#app{padding-bottom:28px}
+input:focus,select:focus,button:focus-visible{outline:3px solid #f59e0b66;outline-offset:2px}
+@media(min-width:760px){main{padding:18px}.box{padding:16px}}
+.item-preview{width:100%;height:125px;object-fit:cover;border-radius:12px;background:#eef2f7}
+.menu-admin-row{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}
+.menu-admin-row img{width:52px;height:52px;object-fit:cover;border-radius:10px}
+
 .stat{color:#fff;border:0;background:linear-gradient(135deg,#1d4ed8,#7c2d92)}.stat:nth-child(2n){background:linear-gradient(135deg,#e8590c,#d6336c)}.stat:nth-child(3n){background:linear-gradient(135deg,#0f766e,#15803d)}.stat h2{margin:6px 0 0;font-size:26px}
 </style></head><body><header><span>VIKAA RESTRO POS</span><span id="who"></span></header><nav id="nav"></nav><main id="app">Loading...</main><div id="print"></div>
 <script>setTimeout(()=>{const a=document.getElementById('app');if(a.textContent.trim()=='Loading...')a.textContent='App start nahi hua. Internet check karein aur ise hosting ke https:// link se kholein, phone ki file se nahi.'},8000)</script>
@@ -73,7 +81,7 @@ function draw(){
   h+=`<div class="box"><h3>${table}: naya order</h3>${d.map(i=>`<div class="row"><span>${esc(i.n)} × ${i.q}</span><button data-a="less" data-v="${i.id}">−</button></div>`).join('')}<button class="go" data-a="kot">KOT bhejein</button> <button data-a="hold">Bill Hold karein</button></div><div class="box"><h3>Kitchen ko bheja hua</h3>${list(o)}<h2>Total ₹${sum(o)}</h2>${U.role!='waiter'?`${on('loyalty')?`<div class="row"><input id="cust" placeholder="Mobile / card ID" value="${esc(cust)}"><label><input id="pts" type="checkbox" ${usePts?'checked':''}> Points use karein</label></div>`:''}<div class="row">${on('discount')?`Discount ₹<input id="disc" type="number" value="${disc||''}">`:''}</div><div class="row"><select id="pay">${['Cash','UPI',...(on('card')?['Card']:[])].map(p=>`<option ${p==pay?'selected':''}>${p}</option>`).join('')}</select><button class="go" data-a="bill">Bill banayein</button></div>`:''}</div>`;
  }
  if(tab=='Kitchen')h='<div class="grid">'+(kots.filter(k=>['new','preparing','ready'].includes(k.status)).map(k=>`<div class="box"><b>${esc(k.table)}</b> (${esc(k.status)})<br><small>${Math.max(0,Math.round((Date.now()-k.t)/6e4))} min</small><p>${list(k.items)}</p>${U.role=='waiter'?'':`<button class="go" data-a="next" data-v="${k.id}">${k.status=='new'?'Banana shuru':k.status=='preparing'?'Ready':'Served'}</button> ${U.role!='kitchen'?`<button data-a="cancel" data-v="${k.id}">Cancel</button>`:''}`}</div>`).join('')||'Koi pending KOT nahi')+'</div>';
- if(tab=='Menu')h='<div class="box row"><input id="mn" placeholder="Item naam"><input id="mc" placeholder="Category (jaise Snacks)"><input id="mp" type="number" placeholder="Rate"><button class="go" data-a="item">Save</button></div><div class="box">'+menu.map(m=>`<div class="row"><span>${esc(m.name)}</span>₹${m.price}<button data-a="del" data-v="${m.id}">Hatayein</button></div>`).join('')+'<small>Rate badalne ke liye usi naam se dobara save karein.</small></div>';
+ if(tab=='Menu')h='<div class="box"><h2>Menu & Product Photos</h2><p>Item ki photo upload karein (photo phone/computer se select karein). Photo automatically compress hokar save hogi.</p><div class="row"><input id="mn" placeholder="Item naam"><input id="mc" placeholder="Category (jaise Snacks)"><input id="mp" type="number" min="1" placeholder="Rate"></div><div class="row"><input id="mi" type="file" accept="image/*"><img id="mip" class="item-preview" hidden alt="Photo preview"></div><button class="go" data-a="item">＋ Product Save / Update</button></div><div class="box"><h3>Products ('+menu.length+')</h3>'+menu.map(m=>`<div class="menu-admin-row">${m.image?`<img src="${m.image}" alt="">`:'<span>📷</span>'}<span><b>${esc(m.name)}</b><br><small>${esc(m.cat||'Menu')} · ₹${m.price}</small></span><button data-a="del" data-v="${m.id}">Delete</button></div>`).join('')+'<small>Same item name se dobara save karne par rate/category/photo update ho sakti hai.</small></div>';
  if(tab=='Sales')h=`<div class="box"><h2>Aaj ki sale ₹${sum(bills.filter(b=>!b.void).map(b=>({p:b.total,q:1})))}</h2>${['Cash','UPI','Card'].map(p=>p+' ₹'+bills.filter(b=>!b.void&&b.pay==p).reduce((s,b)=>s+b.total,0)).join(' | ')}</div>`+bills.map(b=>`<div class="box row"><span>${esc(b.table)} ₹${b.total} (${esc(b.pay)})</span><button data-a="print" data-v="${b.id}">Print</button>${b.void?'<b>CANCELLED</b>':U.role=='owner'?`<button data-a="void" data-v="${b.id}">Cancel bill</button>`:''}</div>`).join('');
  if(tab=='Staff')h='<div class="box row"><input id="se" type="email" placeholder="Staff email"><input id="sp" type="password" placeholder="Password (6+)"><select id="sr"><option>cashier</option><option>waiter</option><option>kitchen</option><option>manager</option><option>rider</option></select><input id="sn" placeholder="Staff / rider naam"><button class="go" data-a="staff">Account banayein</button></div><div class="box">'+users.filter(x=>x.role!='owner').map(x=>`<div class="row"><span>${esc(x.name||x.email||x.id)} (${esc(x.role)})</span><button data-a="toggle" data-v="${x.id}">${x.active?'Band karein':'Chalu karein'}</button></div>`).join('')+'</div>';
  if(tab=='Settings')h=`<div class="box"><h3>Bill details</h3><div class="row">Logo <input id="logo" type="file" accept="image/*">${set.logo?`<img src="${esc(set.logo)}" style="height:48px"><button data-a="nologo">Logo hatayein</button>`:''}</div>${[['name','Restaurant naam'],['addr','Address / mobile'],['gstin','GSTIN'],['gst','GST %'],['count','Tables ki ginti'],['upi','UPI ID'],['paper','Print paper (58 ya 80 mm)'],['foot','Bill ke neeche message']].map(([k,l])=>`<div class="row"><span>${l}</span><input id="s_${k}" value="${esc(set[k]??'')}"></div>`).join('')}<button class="go" data-a="saveset">Save</button> <button data-a="tqr">Table QR print</button></div><div class="box"><h3>Function on / off</h3>${Object.entries(FEAT).map(([k,l])=>`<div class="row"><span>${l}</span><button data-a="feat" data-v="${k}" class="${on(k)?'on':''}">${on(k)?'ON':'OFF'}</button></div>`).join('')}</div>`;
@@ -161,9 +169,19 @@ document.addEventListener('click',e=>{
  if(a=='expense'){const note=$('xn').value.trim(),amt=+$('xa').value;if(!note||!(amt>0))return alert('Naam aur rakam bharein');addDoc(col('expenses'),{note,amt,day:today(),t:Date.now()}).then(()=>alert('Kharcha jud gaya')).catch(fail);document.activeElement.blur()}
  if(a=='staff'){addStaff($('se').value.trim(),$('sp').value,$('sr').value);return}
  if(a=='print')print(bills.find(b=>b.id==v));
- if(a=='item'){const n=$('mn').value.trim(),p=+$('mp').value;if(!n||!(p>0))return alert('Naam aur rate bharein');setDoc(doc(col('menu'),encodeURIComponent(n.toLowerCase())),{name:n,price:p,...($('mc').value.trim()?{cat:$('mc').value.trim().slice(0,30)}:{})},{merge:true}).catch(fail);document.activeElement.blur()}
+ if(a=='item'){const n=$('mn').value.trim(),p=+$('mp').value;if(!n||!(p>0))return alert('Naam aur rate bharein');const b=e.target.closest('button');b.disabled=true;try{const image=await imageData($('mi').files?.[0]);await setDoc(doc(col('menu'),encodeURIComponent(n.toLowerCase())),{name:n,price:p,...($('mc').value.trim()?{cat:$('mc').value.trim().slice(0,30)}:{}),...(image?{image}:{})},{merge:true});alert('Product save ho gaya');$('mn').value=$('mc').value=$('mp').value='';$('mi').value='';}catch(err){alert('Photo/product save nahi hua: '+err.message)}finally{b.disabled=false}}
  draw();
 });
+async function imageData(file){
+ if(!file)return '';
+ if(!file.type.startsWith('image/'))throw new Error('Image file chunein');
+ if(file.size>12*1024*1024)throw new Error('Photo 12MB se chhoti honi chahiye');
+ const data=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=reject;r.readAsDataURL(file)});
+ const img=await new Promise((resolve,reject)=>{const x=new Image();x.onload=()=>resolve(x);x.onerror=reject;x.src=data});
+ const scale=Math.min(1,900/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*scale);c.height=Math.round(img.height*scale);
+ c.getContext('2d').drawImage(img,0,0,c.width,c.height);return c.toDataURL('image/webp',.78);
+}
+document.addEventListener('change',e=>{if(e.target.id==='mi'){const f=e.target.files?.[0],p=$('mip');if(f){p.src=URL.createObjectURL(f);p.hidden=false}else p.hidden=true}});
 document.addEventListener('input',e=>{const i=e.target;if(i.id=='disc')disc=+i.value;if(i.id?.startsWith('dv_'))dv[i.id.slice(3)]=i.value;if(i.id=='cust')cust=i.value;if(i.id=='pts')usePts=i.checked;if(i.id=='pay')pay=i.value});
 let billing=false;
 async function makeBill(ks,tbl){

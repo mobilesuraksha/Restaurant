@@ -40,3 +40,10 @@ Rules dobara Publish karein. POS me item jodein > Bill Hold karein > naya bill b
 1. Rules dobara Publish karein. Authentication > Sign-in method me Google ON karein.
 2. order.html, app.webmanifest, sw.js, icon-192.png, icon-512.png bhi upload karein.
 3. Menu ya Dashboard me har item ki category likh kar Save karein.
+
+## Product photos (updated)
+- Owner/Manager > Menu me product name, category, rate aur photo select karein.
+- Photo browser me WebP format me compress hokar Firestore menu document ke `image` field me save hoti hai.
+- Customer online order aur table QR menu par photo automatically dikhegi.
+- Recommended: 900px se badi photo ki zaroorat nahi; clear, square/landscape product photo use karein.
+- Firestore document size limit ka dhyan rakhein; photo compression ke baad bhi save fail ho to chhoti image use karein.

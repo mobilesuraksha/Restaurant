@@ -1,31 +1,59 @@
-<!DOCTYPE html><html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Online Order</title>
+<!DOCTYPE html><html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Online Order</title><meta name="theme-color" content="#0b6b4f"><link rel="manifest" href="app.webmanifest"><link rel="apple-touch-icon" href="icon-192.png">
 <style>
 :root{color-scheme:light;--bg:#f4f7f5;--card:#fff;--ink:#10231c;--line:#d5e0da;--g:#0b6b4f;--y:#ffc43d}
 @media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0d1613;--card:#16231e;--ink:#e7f1ec;--line:#2b3f37}}
 *{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif;background:var(--bg);color:var(--ink)}[hidden]{display:none!important}
-header{background:var(--g);color:#fff;padding:20px 16px;border-bottom:5px solid var(--y)}header h1{margin:0;font-size:24px}header p{margin:6px 0 0}
+header{background:radial-gradient(circle at 85% 20%,#1c9a70,transparent 45%),#073f30;color:#fff;padding:14px max(16px,calc(50% - 510px)) 34px;border-bottom:6px solid var(--y)}header h1{margin:26px 0 8px;font-size:clamp(34px,8vw,60px);line-height:1.05}header p{margin:6px 0 16px}
+.top{display:flex;gap:8px;justify-content:flex-end}.top button,.cta{background:#fff;color:#073f30;border:0;font-weight:700}.cta{background:var(--y)}
+#cats{display:flex;gap:8px;overflow-x:auto;padding:10px 0;position:sticky;top:0;background:var(--card)}#cats button{white-space:nowrap;border-radius:30px}#cats .on{background:var(--g);color:#fff}
+#list{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}#list h3{grid-column:1/-1;margin:12px 0 0}
+.card{border:1px solid var(--line);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px}.card i{font:700 34px Georgia,serif;background:var(--y);color:#073f30;border-radius:10px;text-align:center;padding:14px}.card div{display:flex;align-items:center;justify-content:space-between;margin-top:auto}
 main{max-width:1050px;margin:auto;padding:12px 12px 80px;display:grid;gap:14px}@media(min-width:800px){main{grid-template-columns:1.4fr 1fr;align-items:start}}
 .box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
-.it{display:flex;gap:10px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}.it span{flex:1}
 button,input,textarea{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:11px}
 input,textarea{width:100%;margin-bottom:8px}button{cursor:pointer;min-width:44px}.go{background:var(--g);color:#fff;width:100%;font-weight:700}button:disabled{opacity:.5}
 #qr{background:#fff;padding:12px;width:204px;margin:8px auto}
 #bar{position:fixed;bottom:0;left:0;right:0;background:var(--y);color:#10231c;padding:14px;text-align:center;font-weight:700}@media(min-width:800px){#bar{display:none}}
-</style></head><body><header><h1 id="h">Load ho raha hai...</h1><p id="sub"></p></header>
-<main id="main" hidden><section class="box" id="menu"></section>
+</style></head><body><header><div class="top"><button id="inst">App install karein</button><button id="login" hidden>Gmail se login</button></div><h1 id="h">Load ho raha hai...</h1><p id="sub"></p><button class="cta" id="start" hidden>Menu dekhein</button></header>
+<main id="main" hidden><section class="box" id="menu"><input id="find" placeholder="Item dhundhein"><nav id="cats"></nav><div id="list"></div></section>
 <section class="box" id="co"><h2>Aapka order</h2><h3 id="tot"></h3>
 <input id="n" placeholder="Naam" maxlength="60" autocomplete="name"><input id="m" placeholder="10 digit mobile" inputmode="numeric" maxlength="10" autocomplete="tel"><textarea id="a" rows="3" maxlength="300" placeholder="Ghar ka poora address aur landmark"></textarea>
 <p id="loc"></p><button id="lb">Location dobara lein</button>
 <p><label id="lc"><input type="radio" name="p" value="COD" style="width:auto"> Cash on delivery</label> <label id="lu"><input type="radio" name="p" value="UPI" style="width:auto"> UPI se abhi</label></p>
 <div id="up" hidden><div id="qr"></div><p><a id="ul">UPI app se pay karein</a></p><input id="utr" placeholder="Payment ke baad 12 digit UTR" inputmode="numeric" maxlength="12"></div>
-<button class="go" id="go">Order bhejein</button></section></main>
+<button class="go" id="go">Order bhejein</button><div id="hist"></div></section></main>
 <div id="bar" hidden></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script type="module">
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
-import {getFirestore,collection,doc,getDoc,getDocs,addDoc} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import {getFirestore,collection,doc,getDoc,getDocs,addDoc,setDoc} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import {getAuth,GoogleAuthProvider,signInWithPopup,signOut,onAuthStateChanged} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 const $=i=>document.getElementById(i);
-let S,menu,db,r,pos=null,total=0;
+let S,menu=[],db,r,pos=null,total=0,cat='Sab',auth,user=null,prof={},ask=null;
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e});addEventListener('appinstalled',()=>$('inst').hidden=true);
+if(matchMedia('(display-mode: standalone)').matches)$('inst').hidden=true;
+$('inst').onclick=()=>{if(ask){ask.prompt();ask=null}else alert('Browser menu kholein aur "Add to Home screen" ya "Install app" chunein. iPhone me Safari ka Share button dabayein.')};
+const catOf=x=>x.cat||'Menu';
+function show(){
+ const f=$('find').value.trim().toLowerCase(),all=[...new Set(menu.map(catOf))].sort();
+ $('cats').textContent='';['Sab',...all].forEach(c=>{const b=document.createElement('button');b.textContent=c;if(c==cat)b.className='on';b.onclick=()=>{cat=c;show()};$('cats').append(b)});
+ $('list').textContent='';
+ all.filter(c=>cat=='Sab'||c==cat).forEach(c=>{const l=menu.filter(x=>catOf(x)==c&&x.name.toLowerCase().includes(f));if(!l.length)return;
+  const h=document.createElement('h3');h.textContent=c;$('list').append(h);
+  l.forEach(x=>{const d=document.createElement('article');d.className='card';d.innerHTML='<i></i><strong></strong><span></span><div><button aria-label="Kam karein">−</button><b></b><button aria-label="Jodein">+</button></div>';
+   const k=d.children,q=k[3].children;k[0].textContent=x.name[0];k[1].textContent=x.name;k[2].textContent='₹'+x.price;q[1].textContent=x.q;k[3].hidden=!S.online;
+   const set=v=>{x.q=Math.min(Math.max(x.q+v,0),20);q[1].textContent=x.q;update()};q[0].onclick=()=>set(-1);q[2].onclick=()=>set(1);$('list').append(d)})});
+ if(!$('list').children.length)$('list').textContent='Koi item nahi mila'}
+function history(){$('hist').textContent='';if(!user)return;const h=document.createElement('h3');h.textContent='Mere pichle order';$('hist').append(h);
+ (prof.orders||[]).forEach(o=>{const p=document.createElement('p');p.textContent=`${new Date(o.t).toLocaleDateString('en-IN')}: ${o.items} (₹${o.total})`;$('hist').append(p)})}
+function account(app){auth=getAuth(app);$('login').hidden=false;
+ $('login').onclick=()=>user?signOut(auth):signInWithPopup(auth,new GoogleAuthProvider()).catch(e=>alert('Login nahi hua. Chrome me kholkar dobara karein. '+e.code));
+ onAuthStateChanged(auth,async u=>{user=u;prof={};$('login').textContent=u?'Logout':'Gmail se login';
+  if(u){try{prof=(await getDoc(doc(db,'restaurants',r,'profiles',u.uid))).data()||{}}catch(e){}
+   $('n').value=prof.n||u.displayName||'';$('m').value=prof.m||'';$('a').value=prof.a||''}else $('n').value=$('m').value=$('a').value='';history()})}
+function remember(n,m,a){if(!user)return;const list=menu.filter(x=>x.q).map(x=>x.name+' × '+x.q).join(', ');
+ prof={n,m,a,orders:[{t:Date.now(),total,items:list},...(prof.orders||[])].slice(0,10)};setDoc(doc(db,'restaurants',r,'profiles',user.uid),prof).catch(()=>{});history()}
 const pay=()=>document.querySelector('[name=p]:checked')?.value;
 const km=()=>{const R=Math.PI/180,x=Math.sin((pos.lat-S.lat)*R/2)**2+Math.cos(S.lat*R)*Math.cos(pos.lat*R)*Math.sin((pos.lng-S.lng)*R/2)**2;return 12742*Math.asin(Math.sqrt(x))};
 function locate(){$('loc').textContent='Location le rahe hain...';
@@ -47,21 +75,23 @@ async function send(){
  if(!pay())return alert('Payment ka tareeka chunein');
  if(pay()=='UPI'&&!/^\d{12}$/.test(utr))return alert('12 digit UTR bharein');
  $('go').disabled=true;
- try{await addDoc(collection(db,'restaurants',r,'online'),{n,m,a,items,pay:pay(),utr,lat:pos?.lat||0,lng:pos?.lng||0,t:Date.now()});
+ try{await addDoc(collection(db,'restaurants',r,'online'),{n,m,a,items,pay:pay(),utr,lat:pos?.lat||0,lng:pos?.lng||0,t:Date.now()});remember(n,m,a);
   $('main').hidden=$('bar').hidden=true;$('h').textContent='Order bhej diya';$('sub').textContent=`₹${total}. Confirm karne ke liye dukaan se call aa sakta hai.`}
  catch(e){$('go').disabled=false;alert('Order nahi gaya. Internet check karein ya dukaan par call karein.')}}
 try{
- const h=JSON.parse(atob(location.hash.slice(1)));r=h.r;db=getFirestore(initializeApp(h.c));
+ const C=JSON.parse(atob('eyJhcGlLZXkiOiAiQUl6YVN5RGp4c3hiQzR5SVVjSHBYaXh1Vy14bUVzVEVUMDdvR0xZIiwgImF1dGhEb21haW4iOiAicmVzdGF1cmFudC1lZjM2ZC5maXJlYmFzZWFwcC5jb20iLCAicHJvamVjdElkIjogInJlc3RhdXJhbnQtZWYzNmQiLCAic3RvcmFnZUJ1Y2tldCI6ICJyZXN0YXVyYW50LWVmMzZkLmZpcmViYXNlc3RvcmFnZS5hcHAiLCAibWVzc2FnaW5nU2VuZGVySWQiOiAiNjk5NDQzMDI2MTA5IiwgImFwcElkIjogIjE6Njk5NDQzMDI2MTA5OndlYjoyZDkyMmE2MjFlZDQ3ZDhkYTFiZmQ0In0='));let h={c:C,r:'r1'},raw=location.hash.slice(1);
+ try{raw=raw||localStorage.getItem('shop');if(raw){h=JSON.parse(atob(raw));localStorage.setItem('shop',raw)}}catch(e){}
+ r=h.r;const app=initializeApp(h.c,'shop');db=getFirestore(app);
  S=(await getDoc(doc(db,'restaurants',r,'meta','public'))).data();
  $('h').textContent=S.name||'Online Order';
- if(!S.online){$('sub').textContent='Abhi online order band hai.'}else{
-  $('sub').textContent='Sirf home delivery'+(S.geo?`, ${S.km} km tak`:'');
-  menu=(await getDocs(collection(db,'restaurants',r,'menu'))).docs.map(d=>({id:d.id,...d.data(),q:0})).filter(x=>!x.off);
-  menu.forEach(x=>{const d=document.createElement('div');d.className='it';d.innerHTML='<span></span><button aria-label="Kam karein">−</button><b>0</b><button aria-label="Jodein">+</button>';
-   const c=d.children;c[0].textContent=`${x.name}  ₹${x.price}`;const set=v=>{x.q=Math.min(Math.max(x.q+v,0),20);c[2].textContent=x.q;update()};c[1].onclick=()=>set(-1);c[3].onclick=()=>set(1);$('menu').append(d)});
-  const cod=S.cod!==false,upi=S.upiPay!==false&&!!S.upi;$('lc').hidden=!cod;$('lu').hidden=!upi;
-  const first=document.querySelector(`[value=${cod?'COD':'UPI'}]`);if(cod||upi)first.checked=true;
-  document.querySelectorAll('[name=p]').forEach(i=>i.onchange=update);
-  $('main').hidden=$('bar').hidden=false;$('go').onclick=send;$('lb').onclick=locate;$('bar').onclick=()=>$('co').scrollIntoView();update();locate()}
-}catch(e){$('h').textContent='Page nahi khula';$('sub').textContent='Dukaan se naya order link lein.'}
+ $('sub').textContent=(S.online?'Ghar baithe order karein'+(S.geo?`, ${S.km} km tak delivery`:''):'Abhi online order band hai. Menu dekh sakte hain.')+(S.addr?'. '+S.addr:'');
+ menu=(await getDocs(collection(db,'restaurants',r,'menu'))).docs.map(d=>({id:d.id,...d.data(),q:0})).filter(x=>!x.off);
+ const cod=S.cod!==false,upi=S.upiPay!==false&&!!S.upi;$('lc').hidden=!cod;$('lu').hidden=!upi;
+ if(cod||upi)document.querySelector(`[value=${cod?'COD':'UPI'}]`).checked=true;
+ document.querySelectorAll('[name=p]').forEach(i=>i.onchange=update);
+ $('main').hidden=$('start').hidden=false;$('go').onclick=send;$('lb').onclick=locate;$('find').oninput=show;
+ $('start').onclick=()=>$('menu').scrollIntoView({behavior:'smooth'});$('bar').onclick=()=>$('co').scrollIntoView();
+ account(app);show();
+ if(S.online){$('bar').hidden=false;update();locate()}else $('co').hidden=true;
+}catch(e){$('h').textContent='Page nahi khula';$('sub').textContent='Internet check karein ya dukaan se naya link lein.'}
 </script></body></html>

@@ -38,6 +38,9 @@ service cloud.firestore {
     allow read: if true;
     allow write: if has(rid, ['owner']);
    }
+   match /profiles/{uid} {
+    allow read, write: if request.auth != null && request.auth.uid == uid;
+   }
    match /online/{id} {
     allow create: if get(/databases/$(db)/documents/restaurants/$(rid)/meta/public).data.online == true
       && request.resource.data.keys().hasOnly(['n','m','a','items','pay','utr','lat','lng','t'])

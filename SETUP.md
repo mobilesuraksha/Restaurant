@@ -35,3 +35,8 @@ UPI payment apne aap verify nahi hota: UTR bank app me check karein. Location ph
 
 ## Bill Hold
 Rules dobara Publish karein. POS me item jodein > Bill Hold karein > naya bill banayein > baad me 'Wapas nikalein'. Wapas nikalne ke liye internet chahiye.
+
+## Naya user page
+1. Rules dobara Publish karein. Authentication > Sign-in method me Google ON karein.
+2. order.html, app.webmanifest, sw.js, icon-192.png, icon-512.png bhi upload karein.
+3. Menu ya Dashboard me har item ki category likh kar Save karein.

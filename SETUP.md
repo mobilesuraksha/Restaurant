@@ -7,7 +7,7 @@
 4. Firestore me collection `users`, Document ID = owner UID, fields:
    `rid` (string) = r1, `role` (string) = owner, `active` (boolean) = true
    Har naye restaurant ke liye alag `rid` rakhein (r2, r3...).
-5. Project settings > Web app ka config `index.html` me `config` ki jagah paste karein (ya pehli screen par paste karein).
+5. Firebase config (project restaurant-ef36d) `index.html` me pehle se daala hua hai.
 6. `index.html` aur `menu.html` ek hi HTTPS folder me upload karein. Domain ko Authentication > Authorized domains me jodein.
 
 ## Owner

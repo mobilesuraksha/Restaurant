@@ -25,6 +25,41 @@ input:focus,select:focus,button:focus-visible{outline:3px solid #f59e0b66;outlin
 .menu-admin-row img{width:52px;height:52px;object-fit:cover;border-radius:10px}
 
 .stat{color:#fff;border:0;background:linear-gradient(135deg,#1d4ed8,#7c2d92)}.stat:nth-child(2n){background:linear-gradient(135deg,#e8590c,#d6336c)}.stat:nth-child(3n){background:linear-gradient(135deg,#0f766e,#15803d)}.stat h2{margin:6px 0 0;font-size:26px}
+
+/* VIKAA POS responsive professional refresh */
+:root{color-scheme:light;--bg:#f5f7fb;--card:#fff;--ink:#172033;--line:#e4e8f0;--navy:#18243b;--acc:#ef5b35}
+body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink);font-size:15px}
+header{position:sticky;top:0;z-index:20;min-height:58px;padding:11px clamp(12px,3vw,26px);font-size:16px;letter-spacing:.1px;background:linear-gradient(105deg,#17243d 0%,#633b82 58%,#ef5b35 100%);box-shadow:0 5px 18px #14213d22}
+header span:first-child{font-weight:800;letter-spacing:.3px}
+header #who{font-size:13px;background:#ffffff22;padding:6px 12px;border-radius:20px;text-transform:capitalize}
+nav#nav{position:sticky;top:58px;z-index:19;display:flex;flex-wrap:nowrap;gap:7px;overflow-x:auto;overscroll-behavior-x:contain;padding:9px clamp(10px,2vw,22px);margin:0;background:#fff;border-bottom:1px solid #e8ebf1;scrollbar-width:thin}
+nav#nav button{flex:0 0 auto;min-width:0;padding:9px 13px;font-size:13px;line-height:1.15;border:1px solid #e2e7ef;border-radius:22px;background:#f7f8fb;color:#39445a;box-shadow:none;white-space:nowrap}
+nav#nav button.on,nav#nav button.go{background:#ef5b35;color:white;border-color:#ef5b35;box-shadow:0 4px 10px #ef5b3530}
+main{max-width:1250px;padding:14px clamp(10px,2vw,24px) 40px}
+.box{border:1px solid #e7eaf1;border-radius:17px;background:#fff;padding:15px;margin-bottom:12px;box-shadow:0 4px 16px #17243d08}
+.box h2{font-size:20px;margin:2px 0 12px;color:#1d2940}.box h3{font-size:16px;margin:2px 0 10px;color:#27334a}
+.row{gap:9px;margin:9px 0}.row span{min-width:0}
+button,input,select,textarea{font:inherit;font-size:14px;border:1px solid #dce2ec;border-radius:11px;padding:10px 12px;min-height:40px;background:#fff;color:#1b263b}
+button{font-weight:650;transition:transform .12s,box-shadow .12s}
+button:active{transform:scale(.98)}
+button.go,button.on{background:linear-gradient(110deg,#ef5b35,#dc3d68);border:0;color:#fff;box-shadow:0 5px 12px #e8590c25}
+.grid{gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,155px),1fr))}
+.grid button{min-height:84px;padding:13px;border:1px solid #e5e9f0;border-top:3px solid #ef5b35;border-radius:15px;background:#fff;color:#1d2940;box-shadow:0 3px 12px #18243d0a}
+.stat{border:0;border-radius:17px;box-shadow:0 8px 20px #14213d12}
+.item-preview{max-width:170px;height:110px;object-fit:cover;border-radius:12px;border:1px solid #e5e9f0}
+.menu-admin-row{grid-template-columns:52px minmax(0,1fr) auto}
+.menu-admin-row>span{font-size:12px}
+.menu-admin-row button{padding:8px 10px}
+a{color:#d94e35;font-weight:650}
+@media(min-width:900px){main{padding-top:20px}.box{padding:18px}}
+@media(max-width:600px){
+ body{font-size:14px}header{min-height:54px;padding:10px 13px;font-size:15px}header #who{font-size:12px;padding:5px 9px}
+ nav#nav{top:54px;padding:8px 10px;gap:6px}nav#nav button{padding:9px 12px;font-size:12px}
+ main{padding:10px 9px 30px}.box{padding:12px;border-radius:15px;margin-bottom:10px}
+ .row{align-items:stretch}.row input,.row select{flex:1 1 100%;width:100%}
+ .row button{flex:0 0 auto}.stat h2{font-size:23px}
+}
+
 </style></head><body><header><span>VIKAA RESTRO POS</span><span id="who"></span></header><nav id="nav"></nav><main id="app">Loading...</main><div id="print"></div>
 <script>setTimeout(()=>{const a=document.getElementById('app');if(a.textContent.trim()=='Loading...')a.textContent='App start nahi hua. Internet check karein aur ise hosting ke https:// link se kholein, phone ki file se nahi.'},8000)</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
@@ -178,8 +213,8 @@ async function imageData(file){
  if(file.size>12*1024*1024)throw new Error('Photo 12MB se chhoti honi chahiye');
  const data=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=reject;r.readAsDataURL(file)});
  const img=await new Promise((resolve,reject)=>{const x=new Image();x.onload=()=>resolve(x);x.onerror=reject;x.src=data});
- const scale=Math.min(1,900/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*scale);c.height=Math.round(img.height*scale);
- c.getContext('2d').drawImage(img,0,0,c.width,c.height);return c.toDataURL('image/webp',.78);
+ const scale=Math.min(1,620/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*scale);c.height=Math.round(img.height*scale);
+ c.getContext('2d').drawImage(img,0,0,c.width,c.height);return c.toDataURL('image/webp',.62);
 }
 document.addEventListener('change',e=>{if(e.target.id==='mi'){const f=e.target.files?.[0],p=$('mip');if(f){p.src=URL.createObjectURL(f);p.hidden=false}else p.hidden=true}});
 document.addEventListener('input',e=>{const i=e.target;if(i.id=='disc')disc=+i.value;if(i.id?.startsWith('dv_'))dv[i.id.slice(3)]=i.value;if(i.id=='cust')cust=i.value;if(i.id=='pts')usePts=i.checked;if(i.id=='pay')pay=i.value});

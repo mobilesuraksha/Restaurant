@@ -20,9 +20,45 @@ button,input,textarea{font:inherit;color:var(--ink);background:var(--card);borde
 input,textarea{width:100%;margin-bottom:8px}button{cursor:pointer;min-width:44px}.go{background:var(--g);color:#fff;width:100%;font-weight:700}button:disabled{opacity:.5}
 #qr{background:#fff;padding:12px;width:204px;margin:8px auto}
 #bar{position:fixed;bottom:0;left:0;right:0;background:var(--y);color:#10231c;padding:14px;text-align:center;font-weight:700}@media(min-width:800px){#bar{display:none}}
+
+/* Customer storefront: modern food-delivery inspired layout */
+:root{color-scheme:light;--bg:#f7f8fa;--card:#fff;--ink:#20232a;--line:#eceef2;--g:#e94f37;--y:#ffcf4a}
+body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;background:#f7f8fa;color:#20232a}
+header{background:linear-gradient(120deg,#4a1830 0%,#8c244b 52%,#e94f37 100%);border:0;border-radius:0 0 24px 24px;padding:15px max(16px,calc(50% - 560px)) 25px;box-shadow:0 8px 25px #7b244022}
+header h1{font-size:clamp(27px,5vw,42px);font-weight:850;letter-spacing:-1px;margin:20px 0 7px;max-width:780px}
+header p{font-size:14px;opacity:.92;max-width:700px;line-height:1.5}
+header:after{font-size:72px;right:24px;bottom:16px;opacity:.2}
+.top{justify-content:flex-end;gap:7px}.top button{padding:8px 12px;font-size:12px;border-radius:20px}
+main{max-width:1160px;padding:16px 14px 105px;gap:16px}
+.box{border:1px solid #eceef2;border-radius:18px;box-shadow:0 5px 22px #20232a08;padding:16px}
+#menu{min-width:0}
+#find{border-radius:13px;background:#f7f8fa;border:1px solid #e7e9ee;padding:14px 15px;font-size:15px;margin:0 0 10px}
+#cats{top:0;z-index:5;gap:8px;padding:10px 0 13px;background:#fff;scrollbar-width:none}
+#cats button{border:1px solid #e8eaf0;background:#f7f8fa;color:#4b5563;border-radius:24px;padding:9px 15px;font-size:13px;font-weight:700}
+#cats button.on{background:#20232a;color:white;border-color:#20232a}
+#list{grid-template-columns:repeat(auto-fill,minmax(min(100%,190px),1fr));gap:12px}
+#list h3{font-size:17px;font-weight:800;color:#20232a;margin:16px 0 1px;padding-bottom:5px;border-bottom:1px solid #f0f1f4}
+.card{border:1px solid #eceef2;border-radius:16px;padding:10px;gap:8px;background:#fff;box-shadow:0 3px 14px #20232a08;min-width:0}
+.card .photo{height:148px;border-radius:12px;background:#f0f1f3}
+.card strong{font-size:15px;font-weight:750;min-height:38px;line-height:1.25}
+.card .price{font-size:16px;color:#20232a;font-weight:850}
+.card div{margin-top:4px;justify-content:flex-end;gap:7px}
+.card div button{height:34px;min-width:34px;padding:3px;border-radius:9px;font-size:17px}
+.card div button:last-child{background:#e94f37;border-color:#e94f37;color:#fff}
+.card div b{min-width:18px;text-align:center;font-size:14px}
+#co h2{font-size:20px;margin:0 0 8px}#co h3{font-size:21px;color:#e94f37;margin:8px 0 14px}
+#co input:not([type=radio]),#co textarea{border-radius:12px;background:#fafbfc;border-color:#e8eaf0;padding:13px}
+#co label{font-size:13px;font-weight:650}
+#co .go{background:#e94f37;border-radius:12px;padding:14px}
+#bar{display:none;left:12px;right:12px;bottom:12px;border-radius:14px;background:#20232a;color:#fff;text-align:left;padding:15px 18px;box-shadow:0 8px 28px #0004;z-index:15}
+#qr{border-radius:12px;box-shadow:0 3px 14px #0001}
+@media(min-width:800px){main{grid-template-columns:minmax(0,1.55fr) minmax(310px,.8fr);align-items:start}#co{position:sticky;top:14px}#bar{display:none!important}}
+@media(max-width:799px){main{display:block;padding:12px 10px 95px}#co{margin-top:14px}#bar{display:block}#list{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.card{padding:8px}.card .photo{height:116px}.card strong{font-size:13px;min-height:34px}.card .price{font-size:15px}header h1{font-size:30px;margin-top:18px}header:after{font-size:48px;right:12px;bottom:22px}.box{padding:12px}}
+@media(max-width:360px){#list{grid-template-columns:1fr}.card{display:grid;grid-template-columns:92px 1fr;align-items:center}.card .photo{height:92px;grid-row:span 3}.card div{grid-column:2}.card strong{min-height:0}}
+
 </style></head><body><header><div class="top"><button id="inst">App install karein</button><button id="login" hidden>Gmail se login</button></div><h1 id="h">Load ho raha hai...</h1><p id="sub"></p><button class="cta" id="start" hidden>Menu dekhein</button></header>
-<main id="main" hidden><section class="box" id="menu"><input id="find" placeholder="Item dhundhein"><nav id="cats"></nav><div id="list"></div></section>
-<section class="box" id="co"><h2>Aapka order</h2><h3 id="tot"></h3>
+<main id="main" hidden><section class="box" id="menu"><input id="find" placeholder="🔎  Search dishes, snacks and drinks..." aria-label="Search menu"><nav id="cats"></nav><div id="list"></div></section>
+<section class="box" id="co"><h2>🛍️ Your order</h2><h3 id="tot"></h3>
 <input id="n" placeholder="Naam" maxlength="60" autocomplete="name"><input id="m" placeholder="10 digit mobile" inputmode="numeric" maxlength="10" autocomplete="tel"><textarea id="a" rows="3" maxlength="300" placeholder="Ghar ka poora address aur landmark"></textarea>
 <p id="loc"></p><button id="lb">Location dobara lein</button>
 <p><label id="lc"><input type="radio" name="p" value="COD" style="width:auto"> Cash on delivery</label> <label id="lu"><input type="radio" name="p" value="UPI" style="width:auto"> UPI se abhi</label></p>
@@ -69,7 +105,7 @@ function locate(){$('loc').textContent='Location le rahe hain...';
   ()=>$('loc').textContent='Location nahi mili. Phone me location ON karke permission dein.',{enableHighAccuracy:true,timeout:15000})}
 function update(){
  const sub=menu.reduce((s,x)=>s+x.price*x.q,0),half=Math.round(sub*(S.gst||0)/2)/100;total=Math.round(sub+half*2);
- $('tot').textContent=$('bar').textContent=`Total ₹${total}${S.gst?' (GST samet)':''}`;
+ $('tot').textContent=`Total ₹${total}${S.gst?' (GST samet)':''}`;$('bar').textContent=`🛍️ View cart  ·  ₹${total}  ·  Tap to checkout`;
  $('up').hidden=pay()!='UPI';$('qr').textContent='';
  if(pay()=='UPI'&&total){const u=`upi://pay?pa=${encodeURIComponent(S.upi)}&pn=${encodeURIComponent(S.name||'Shop')}&am=${total}&cu=INR`;$('ul').href=u;new QRCode($('qr'),{text:u,width:180,height:180})}}
 async function send(){

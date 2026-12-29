@@ -47,3 +47,8 @@ Rules dobara Publish karein. POS me item jodein > Bill Hold karein > naya bill b
 - Customer online order aur table QR menu par photo automatically dikhegi.
 - Recommended: 900px se badi photo ki zaroorat nahi; clear, square/landscape product photo use karein.
 - Firestore document size limit ka dhyan rakhein; photo compression ke baad bhi save fail ho to chhoti image use karein.
+
+## Responsive UI refresh
+- Admin POS navigation, forms, cards and dashboard are optimized for narrow mobile screens and desktop.
+- Customer ordering page uses a modern food-delivery inspired layout with mobile two-column product cards, search, category filters, product photos and sticky cart summary.
+- Product photos are resized to a maximum 620px and compressed before saving. For a large production catalog, migrate images to Firebase Storage and keep only download URLs in Firestore.

@@ -65,6 +65,10 @@ service cloud.firestore {
    match /customers/{id} {
     allow read, write: if has(rid, ['owner','manager','cashier']);
    }
+    match /udhar/{id} {
+      allow read: if has(rid, ['owner','manager','cashier']);
+      allow create: if has(rid, ['owner','manager','cashier']) && request.resource.data.amt is number && request.resource.data.amt > 0 && request.resource.data.type in ['udhar','jama','cancel'];
+    }
    match /expenses/{id} {
     allow read, create: if has(rid, ['owner','manager']);
    }
